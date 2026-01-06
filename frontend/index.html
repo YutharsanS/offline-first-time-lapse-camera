@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ESP32 Timelapse Studio</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div class="app-container">
+      
+      <header>
+        <div class="logo">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+            <circle cx="12" cy="13" r="4"></circle>
+          </svg>
+          <span>PlantCam Connect</span>
+        </div>
+        <div class="device-status">
+          <span class="indicator online"></span> Device Ready
+        </div>
+      </header>
+
+      <main>
+        <div class="card control-panel">
+          <h1>Timelapse Generator</h1>
+          <p class="subtitle">Transfer raw images and process video locally.</p>
+
+          <div class="action-area">
+            <button id="downloadBtn" class="primary-btn">
+              <span class="icon">▶</span> Start Processing
+            </button>
+          </div>
+
+          <div class="progress-container" id="progressContainer">
+            <div class="status-text">
+              <span id="statusLabel">Initializing...</span>
+              <span id="percentLabel">0%</span>
+            </div>
+            <div class="progress-track">
+              <div id="progressBar" class="progress-fill" style="width: 0%"></div>
+            </div>
+            <p id="detailsText" class="details">Waiting for stream...</p>
+          </div>
+
+          <div class="video-container" id="videoContainer" style="display: none;">
+            <video id="videoPlayer" controls style="width: 100%; max-width: 800px; border-radius: 8px;"></video>
+            <div style="margin-top: 1rem; display: flex; gap: 0.5rem;">
+              <button id="downloadVideoBtn" class="primary-btn" style="flex: 1;">
+                <span class="icon">⬇</span> Download Video
+              </button>
+              <button id="createAnotherBtn" class="primary-btn" style="flex: 1;">
+                <span class="icon">↺</span> Create Another
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card info-panel">
+          <div class="info-item">
+            <span class="label">Storage</span>
+            <span class="value">SD Card (1-Bit)</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Format</span>
+            <span class="value">1080p AVC (H.264)</span>
+          </div>
+          <div class="info-item">
+            <span class="label">Mode</span>
+            <span class="value">Client-Side Render</span>
+          </div>
+        </div>
+      </main>
+
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
