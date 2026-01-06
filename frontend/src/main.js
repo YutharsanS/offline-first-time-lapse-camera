@@ -19,6 +19,11 @@ btn.addEventListener('click', async () => {
     progressBar.style.width = '0%';
     
     try {
+        // Check if VideoEncoder is supported
+        if (typeof VideoEncoder === 'undefined') {
+            throw new Error('VideoEncoder API is not supported. Please access this page via HTTPS or from localhost. You can use: ssh -L 8080:192.168.1.61:80 user@host and access via http://localhost:8080');
+        }
+        
         // 1. SETUP MUXER (The Container)
         const muxer = new Muxer({
             target: new ArrayBufferTarget(),
@@ -69,6 +74,7 @@ btn.addEventListener('click', async () => {
         console.log("Encoder state after config:", encoder.state);
 
         // 3. DOWNLOAD SOURCE
+        // Use relative URL - works both in dev (via proxy) and production (served from ESP32)
         const response = await fetch('/api/download-all');
         if (!response.body) throw new Error("Network error");
         
