@@ -36,7 +36,7 @@ static const char* TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 5000;
+unsigned int delayTime = 60000;
 
 
 AsyncWebServer server(80);
@@ -97,5 +97,13 @@ void setup() {
 }
  
 void loop() {
+
+  // C-style file path 
+  char photoPath[32];
+  snprintf(photoPath, sizeof(photoPath), "/image%u.jpg", pictureCount);
+  ESP_LOGD(TAG, "Photo path: %s", photoPath);
+  takeNewPhoto(photoPath);
+
+  pictureCount++;
   delay(delayTime);
 }
