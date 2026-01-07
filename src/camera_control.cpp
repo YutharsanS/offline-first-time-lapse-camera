@@ -3,7 +3,6 @@
 #include <camera_quality_adjustments.h>
 
 
-
 // camera libraries
 #include <esp_camera.h> // having camera related operations, buit in board
 #include <soc/soc.h> // has low level definitions
@@ -18,6 +17,7 @@
 static const char* TAG = "CAMERA";
 
 void configESPCamera() {
+  ESP_LOGI(TAG, "Initializing the camera module...");
   // Configure Camera parameters
  
   // Object to store the camera configuration parameters
