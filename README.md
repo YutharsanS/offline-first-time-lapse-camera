@@ -1,0 +1,129 @@
+## System Level State Diagram
+
+```mermaid
+stateDiagram-v2
+    direction TB
+
+    [*] --> InitCamera
+    InitCamera --> InitWiFi 
+    InitWiFi --> MountSD
+    MountSD --> InitLittleFS
+    
+    note right of InitWiFi
+        Re-connects if lost
+    end note
+
+    InitLittleFS --> SystemRunning : Initialization Complete
+
+    state SystemRunning {
+        direction TB
+        
+        state ServerTask {
+            direction TB
+            state Idle
+            state ServeUI
+            state StreamSD
+            
+            Idle : Listening (Idle)
+            ServeUI : Serving UI (Flash)
+            StreamSD : TAR Streaming Data (SD)
+
+            [*] --> Idle
+            Idle --> ServeUI : GET /index.html
+            ServeUI --> Idle : Done(ms)
+            Idle --> StreamSD : GET /download
+            StreamSD --> Idle : Complete(minutes)
+        }
+
+        --
+
+        state CameraTask {
+            direction TB
+            state Capture
+            state Sleep
+            
+            Capture : Capture and Save SD
+            Sleep : Blocking Delay
+
+            [*] --> Capture
+            Capture --> Sleep : Saved
+            Sleep --> Capture : Timer
+
+            note right of Sleep
+                YIELDS CPU
+                Allows Server
+            end note
+        }
+    }
+```
+
+## C4 Container Diagram
+
+```mermaid
+graph LR
+subgraph Client ["Client Device"]
+        direction TB
+        Browser["Web Browser"]
+        Frontend["Frontend App<br/>(Vanilla JS / Blackbox)"]
+        
+        Browser <--> Frontend
+    end
+
+    %% The Boundary
+    linkStyle 0 stroke-width:2px,fill:none,stroke:red;
+    Frontend <== "HTTP/1.1 (WiFi 4)<br/>1. Static Assets<br/>2. TAR Stream" ==> WebServer 
+
+    subgraph Device ["ESP32 Timelapse"]
+        direction TB
+        
+        subgraph Firmware ["C++ Firmware"]
+            WebServer["Async Web Server"]
+            Streamer["TAR Streamer"]
+            CamTask["Camera Task"]
+        end
+        
+        subgraph Storage ["Physical Storage"]
+            LFS[("LittleFS<br/>(UI Files)")]
+            SD[("SD Card<br/>(Raw JPGs)")]
+        end
+        
+        WebServer -- Reads --> LFS
+        WebServer -- Invokes --> Streamer
+        Streamer -- Reads --> SD
+        CamTask -- Writes --> SD
+    end
+```
+
+## Sequence Diagram (Video Processing)
+
+```mermaid
+sequenceDiagram
+    participant User
+    participant Browser
+    participant ESP32
+    participant SD Card
+    
+    User->>Browser: Clicks "Start Processing"
+    Browser->>ESP32: GET /api/download-all
+    activate ESP32
+    
+    Note right of ESP32: Checks isStreaming Lock
+    ESP32->>SD Card: Open "/" (Root)
+    
+    loop Data Transmission
+        ESP32->>SD Card: Read Block
+        SD Card-->>ESP32: Binary Data
+        ESP32-->>Browser: Stream (Chunked TAR)
+    end
+    
+    ESP32-->>Browser: Send EOF (Zeros)
+    deactivate ESP32
+    
+    loop Client Side Processing
+        Browser->>Browser: Untar (Extract from memory)
+        Browser->>Browser: Decode JPEG
+        Browser->>Browser: Encode MP4 Frame
+    end
+    
+    Browser->>User: Save "timelapse.mp4"
+```

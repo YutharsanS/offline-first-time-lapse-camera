@@ -1,3 +1,12 @@
+/**
+ * @file camera_control.cpp
+ * @author Yutharsan Sivapalan
+ * @brief Implementation of the OV260 camera interface
+ * @version 1.0
+ * @date 2026-01-08
+ * 
+ */
+
 #include <camera_control.h>
 #include <camera_pins.h>
 #include <camera_quality_adjustments.h>
