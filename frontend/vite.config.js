@@ -5,7 +5,7 @@ export default defineConfig({
     host: '0.0.0.0', // Allow access from other devices on network
     proxy: {
       '/api': {
-        target: 'http://192.168.1.61', // Replace with your ESP32's IP address
+        target: 'http://esp32cam.local', // ESP32's mDNS address
         changeOrigin: true,
       }
     }
