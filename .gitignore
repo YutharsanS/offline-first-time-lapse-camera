@@ -6,4 +6,5 @@
 secrets.ini
 
 node_modules/
-docs/
+docs/html/
+docs/latex/

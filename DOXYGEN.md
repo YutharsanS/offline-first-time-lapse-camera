@@ -1,0 +1,1 @@
+Welcome to the documentation and Architecural decision record of the project
