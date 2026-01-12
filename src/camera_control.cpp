@@ -100,7 +100,7 @@ void configESPCamera() {
  
 }
 
-void takeNewPhoto(String path) {
+void takeNewPhoto(char* path) {
   // Setup frme buffer
   camera_fb_t* fb = esp_camera_fb_get(); // pointer since pass by value requried memory allocation of large amount of image data
 
@@ -111,13 +111,13 @@ void takeNewPhoto(String path) {
 
   // Save picture to microSD card
   fs::FS &fs = SD_MMC; // create file system abstraction
-  File file = fs.open(path.c_str(), FILE_WRITE); // c style character array for underlying C code 
+  File file = fs.open(path, FILE_WRITE); 
   if (!file) {
     Serial.println("Failed to open file in write mode");
   }
   else {
     file.write(fb->buf, fb->len); // payload, payload length
-    ESP_LOGD(TAG, "Saved file to path: %s\n", path.c_str());
+    ESP_LOGD(TAG, "Saved file to path: %s\n", path);
   }
 
   // cleanup
