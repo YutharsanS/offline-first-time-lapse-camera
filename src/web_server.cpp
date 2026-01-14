@@ -1,3 +1,12 @@
+/**
+ * @file    webserver.cpp
+ * @author  Yutharsan S.
+ * @date    2026-01-14
+ * @brief   Implementation of Async Webserver logic
+ *
+ * @copyright Copyright (c) 2025
+ */
+
 #include <web_server.h>
 #include <esp_log.h>
 #include <LittleFS.h>
@@ -26,6 +35,12 @@ void initAsyncWebServer() {
   server.begin();
 }
 
+/**
+ * @brief Callback executed for a GET request to the endpoint /api/download-all
+ * @param[in] request Pointer to AsyncWebServerRequest object handling the connection
+ * @warning currentBatchID is not thread safe, can be overidden by concurrent operations
+ * @see tarChunckCallBack 
+*/
 void handleDownload(AsyncWebServerRequest *request) {
   // mark the batch id
   currentBatchID = millis();
@@ -41,6 +56,11 @@ void handleDownload(AsyncWebServerRequest *request) {
   request->send(response);
 }
 
+/**
+ * @brief Callback executed for a GET request to the endpoint /api/cleanup
+ * @param[in] request Pointer to AsyncWebServerRequest object handling the connection
+ * @warning cleanup implementation is not reliable, needs more work
+*/
 void handleCleanup(AsyncWebServerRequest *request) {
   // security check - header check
   if (!request->hasHeader("X-Batch-ID")) {
