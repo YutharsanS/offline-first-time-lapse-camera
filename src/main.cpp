@@ -64,10 +64,12 @@ void setup() {
  
 void loop() {
 
-  // C-style file path 
-  char photoPath[32];
-  snprintf(photoPath, sizeof(photoPath), "/image%u.jpg", pictureCount);
-  ESP_LOGD(TAG, "Photo path: %s", photoPath);
+  // timestamp
+  unsigned long timestamp = millis();
+
+
+  String photoPath = "/" + String(timestamp) + ".jpg";
+  ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
   takeNewPhoto(photoPath);
 
   pictureCount++;
