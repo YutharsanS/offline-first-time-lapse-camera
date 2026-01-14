@@ -4,5 +4,7 @@
 #include <ESPAsyncWebServer.h>
 
 void initAsyncWebServer();
+void handleDownload(AsyncWebServerRequest *request);
+void handleCleanup(AsyncWebServerRequest *request);
 
 #endif 
