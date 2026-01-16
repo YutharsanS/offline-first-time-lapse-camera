@@ -17,7 +17,7 @@
 /**
  * @namespace Path
  * @brief     Isolated scope for file system path constants.
- * @details   Using this namespace prevents naming collisions (e.g., 'ROOT_STAGING')
+ * @details   Using this namespace prevents naming collisions
  * with other libraries or global variables.
  */
 namespace Path {
@@ -26,12 +26,12 @@ namespace Path {
      * @brief   Root directory for temporary staging files.
      * @details Used for intermediate storage before processing. 
      */
-    constexpr char* ROOT_STAGE = "/staging";
+    constexpr const char* ROOT_STAGE = "/staging";
 
     /**
      * @brief   Directory for queuing data packets.
      * @details Files in this directory are intended for the transmission queue.
      */
-    constexpr char* ROOT_SPOOL = "/spool";
+    constexpr const char* ROOT_SPOOL = "/spool";
 
 }

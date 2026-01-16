@@ -96,6 +96,14 @@ void deleteStagingDirectory() {
     return;
   }
 
-  SD_MMC.remove(Path::ROOT_STAGE);
+  File stage = SD_MMC.open(Path::ROOT_STAGE);
+  File file = stage.openNextFile(); 
+
+  while(file){
+    SD_MMC.remove(file.path());
+    file = stage.openNextFile();
+  }
+
+  SD_MMC.rmdir(Path::ROOT_STAGE);
   ESP_LOGI(TAG, "Staging Deleted");
 }
