@@ -68,7 +68,7 @@ void loop() {
   unsigned long timestamp = millis();
 
 
-  String photoPath = "/" + String(timestamp) + ".jpg";
+  String photoPath = "/spool" + String(timestamp) + ".jpg";
   ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
   takeNewPhoto(photoPath);
 

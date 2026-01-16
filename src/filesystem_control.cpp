@@ -76,7 +76,7 @@ bool stageFileForDownload() {
   // Critical: NOT ATOMIC
   // Not safe under Async operations
   // Renaming to stage
-  if(SD_MMC.rename("/spool", "/stage")){
+  if(SD_MMC.rename("/spool", "/staging")){
     SD_MMC.mkdir("/spool");
     ESP_LOGI(TAG, "File Staging Successful");
     return true;
