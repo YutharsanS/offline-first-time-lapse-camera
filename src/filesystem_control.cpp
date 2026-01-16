@@ -21,6 +21,7 @@
 
 
 #include <filesystem_control.h>
+#include <app_constants.h>
 
 #include <SD_MMC.h>
 #include <LittleFS.h>
@@ -61,7 +62,7 @@ void initFileSystem(){
 */
 bool stageFileForDownload() {
   // safety check: forcing previous staging
-  if (SD_MMC.exists("/staging")){
+  if (SD_MMC.exists(Path::ROOT_STAGE)){
     ESP_LOGW(TAG, "Already staged. Client must finish previous batch");
     return true;
   }
@@ -76,7 +77,7 @@ bool stageFileForDownload() {
   // Critical: NOT ATOMIC
   // Not safe under Async operations
   // Renaming to stage
-  if(SD_MMC.rename("/spool", "/staging")){
+  if(SD_MMC.rename("/spool", Path::ROOT_STAGE)){
     SD_MMC.mkdir("/spool");
     ESP_LOGI(TAG, "File Staging Successful");
     return true;
@@ -91,10 +92,10 @@ bool stageFileForDownload() {
  * @warning uses NON-ATOMIC operations, more reliable approaches to be taken to account failures
 */
 void deleteStagingDirectory() {
-  if (!SD_MMC.exists("/staging")){
+  if (!SD_MMC.exists(Path::ROOT_STAGE)){
     return;
   }
 
-  SD_MMC.remove("/staging");
+  SD_MMC.remove(Path::ROOT_STAGE);
   ESP_LOGI(TAG, "Staging Deleted");
 }

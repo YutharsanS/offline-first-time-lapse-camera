@@ -1,5 +1,6 @@
 #include <tar_streamer.h>
 #include <SD_MMC.h>
+#include <app_constants.h>
 #include <esp_log.h>
 
 const static char* TAG = "TAR_STREAMER";
@@ -21,7 +22,7 @@ size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
         sendHeader = true;
         remainingFileBytes = 0;
 
-        rootDir = SD_MMC.open("/staging");
+        rootDir = SD_MMC.open(Path::ROOT_STAGE);
         if(!rootDir) {
             ESP_LOGE(TAG, "Failed to open root directory");
             return 0;

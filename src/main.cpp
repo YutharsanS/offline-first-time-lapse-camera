@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <app_constants.h>
 
 // experimental
 #include <WiFi.h>
@@ -68,7 +69,7 @@ void loop() {
   unsigned long timestamp = millis();
 
 
-  String photoPath = "/spool" + String(timestamp) + ".jpg";
+  String photoPath = Path::ROOT_SPOOL + String(timestamp) + ".jpg";
   ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
   takeNewPhoto(photoPath);
 

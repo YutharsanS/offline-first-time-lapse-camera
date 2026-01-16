@@ -13,6 +13,7 @@
 #include <tar_streamer.h>
 #include <SD_MMC.h>
 #include <filesystem_control.h>
+#include <app_constants.h>
 
 const static char* TAG = "WEB_SERVER";
 
@@ -45,7 +46,7 @@ void initAsyncWebServer() {
 void handleDownload(AsyncWebServerRequest *request) {
 
   // Data preparation : Staging
-  if (!SD_MMC.exists("/staging")) {
+  if (!SD_MMC.exists(Path::ROOT_STAGE)) {
     bool success = stageFileForDownload(); // stagiing happens
     if(!success) {
       request->send(204, "text/plain", "No new files");
@@ -105,7 +106,7 @@ void handleCleanup(AsyncWebServerRequest *request) {
   // }
 
 
-  if(SD_MMC.exists("/staging")) {
+  if(SD_MMC.exists(Path::ROOT_STAGE)) {
     deleteStagingDirectory();
     request->send(200, "text/plain", "Cleanup Suceess");
   } else {
