@@ -1,6 +1,8 @@
 import { useState, useRef } from "react";
 import untar from 'js-untar';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
+import logger from '../services/logger';
+import log from "../services/logger";
 
 export const useTimelapse = () => {
     // for video encoding progress
@@ -22,12 +24,14 @@ export const useTimelapse = () => {
     
 
         try {
+            logger.info("-----Starting Timelapse Generation------");
             // support check - happens with static served applications
             if (typeof VideoEncoder === 'undefined') {
                 throw new Error('VideoEncoder API not supprted. Use HTTPS or localhost.');
             }
 
             // muxer setup - for holding the encoded chunks
+            logger.info('Intiationg Muxer');
             muxerRef.current = new Muxer({
                 target: new ArrayBufferTarget(), 
                 video: { codec: 'avc', width: 800, height: 600 },
@@ -45,8 +49,13 @@ export const useTimelapse = () => {
                     chunk.copyTo(data);
                     muxerRef.current.addVideoChunkRaw(data, chunk.type, chunk.timestamp, frameDuration, meta);
                     encodedChunks++;
+
+                    logger.trace(`Chunk encoded. Type: ${chunk.type}, Timestamp: ${chunk.timestamp}`);
                 },
-                error: (e) => { throw e; }
+                error: (e) => { 
+                    logger.error('Encoder internal error:', e)
+                    throw e; 
+                }
             });
             
             // encoder configuration
@@ -58,8 +67,11 @@ export const useTimelapse = () => {
                 framerate: 30
             }); 
 
+            logger.debug('Encoder configured successfully', encoderRef.current.state);
+
             // TODO: Downloading TAR and processing
             setDetails('Feteching TAR file...');
+            logger.info('Fetching TAR file from /api/download-all');
             const response = await fetch('/api/download-all');
             if (!response.body) throw new Error("Network error");
 
@@ -80,6 +92,8 @@ export const useTimelapse = () => {
                 }
             }
 
+            logger.info(`Download complete. Total size: ${receivedBytes} bytes`);
+
             // concatenting chunks into a single entity
             const fullBuffer = new Uint8Array(receivedBytes); // memory allocation
             let offset = 0;
@@ -94,9 +108,16 @@ export const useTimelapse = () => {
             const files = await untar(fullBuffer.buffer)
             const imageFiles = files.filter(f => f.name.toLowerCase().endsWith('.jpg')) // jpg filteration check
 
+            logger.info(`Extraction complete. Found ${files.length} files, ${imageFiles.length} are images.`);
+
+            if (imageFiles.length === 0) {
+                throw new Error('No JPG images found in the archive');
+            }
+
             // TODO: Encoding into Videos
 
             setStatus('encoding');
+            logger.info('Starting encoding loop...');
             let fileCount = 0;
 
             for (const file of imageFiles){
@@ -115,6 +136,9 @@ export const useTimelapse = () => {
                 await createImageBitmap(bitmap, {resizeWidth: 800, resizeHeight: 600 }) : bitmap;
             
                 const frame = new VideoFrame(frameBitmap, { timestamp: (fileCount - 1) * frameDuration})
+
+                logger.trace(`Encoding frame ${fileCount}: ${file.name}`);
+
                 encoderRef.current.encode(frame, {keyFrame: fileCount === 1}); // enire image is saved (not just changes) - timelapse anyways
 
                 // memory mangement: conditionally closing 
@@ -124,13 +148,17 @@ export const useTimelapse = () => {
             }
 
             // finalizing
+            logger.info('Flushing encoder queue...');
             await encoderRef.current.flush();
+
+            logger.info(`Finalizing Muxer. Total chunks encoded: ${encodedChunks}`);
             muxerRef.current.finalize();
 
             // create download url
             const { buffer } = muxerRef.current.target;
             const blob = new Blob([buffer], {type: 'video/mp4'});
             setVideoUrl(URL.createObjectURL(blob));
+            logger.info(`Video generated successfully. Blob size: ${blob.size}`);
             setStatus('done');
 
         } catch (err){
@@ -142,6 +170,7 @@ export const useTimelapse = () => {
     }
 
     const reset = () => {
+        logger.info('Resetting state for new generation');
         setStatus('idle'); 
         setVideoUrl(null);
         setProgress(0);
