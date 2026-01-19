@@ -8,3 +8,6 @@ secrets.ini
 node_modules/
 docs/html/
 docs/latex/
+
+*.wasm
+*.onnx

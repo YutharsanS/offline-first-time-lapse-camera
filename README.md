@@ -23,16 +23,19 @@ stateDiagram-v2
             state Idle
             state ServeUI
             state StreamSD
+            state CleaningIMGs
             
             Idle : Listening (Idle)
             ServeUI : Serving UI (Flash)
             StreamSD : TAR Streaming Data (SD)
 
             [*] --> Idle
-            Idle --> ServeUI : GET /index.html
+            Idle --> ServeUI : GET /
             ServeUI --> Idle : Done(ms)
-            Idle --> StreamSD : GET /download
+            Idle --> StreamSD : GET /api/download-all
             StreamSD --> Idle : Complete(minutes)
+            Idle --> CleaningIMGs: POST /api/cleanup
+            CleaningIMGs --> Idle: Complete(ms )
         }
 
         --
@@ -64,12 +67,11 @@ graph LR
 subgraph Client ["Client Device"]
         direction TB
         Browser["Web Browser"]
-        Frontend["Frontend App<br/>(Vanilla JS / Blackbox)"]
+        Frontend["Frontend App<br/>(React / In Development)"]
         
         Browser <--> Frontend
     end
 
-    %% The Boundary
     linkStyle 0 stroke-width:2px,fill:none,stroke:red;
     Frontend <== "HTTP/1.1 (WiFi 4)<br/>1. Static Assets<br/>2. TAR Stream" ==> WebServer 
 
@@ -117,6 +119,7 @@ sequenceDiagram
     end
     
     ESP32-->>Browser: Send EOF (Zeros)
+    ESP32-->>Browser: Response ClientBatchID (Header)
     deactivate ESP32
     
     loop Client Side Processing
@@ -126,4 +129,16 @@ sequenceDiagram
     end
     
     Browser->>User: Save "timelapse.mp4"
+
+    User ->> Browser: Clicks "Delete"
+    Browser ->> ESP32: POST /api/cleanup
+    ESP32 ->> SD Card: Open "/" (Root)
+    loop Image Deletion
+        ESP32 ->> SD Card: Open Next File
+        SD Card ->> SD Card: Delete if valid
+    end
+
+    ESP32 -->> Browser: Response Deleted file count
+
+    Browser ->> User: Show Feedback
 ```

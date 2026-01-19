@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <app_constants.h>
 
 // experimental
 #include <WiFi.h>
@@ -32,7 +33,7 @@ static const char* TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 60000;
+unsigned int delayTime = 10000;
 
 
 void setup() {
@@ -64,10 +65,12 @@ void setup() {
  
 void loop() {
 
-  // C-style file path 
-  char photoPath[32];
-  snprintf(photoPath, sizeof(photoPath), "/image%u.jpg", pictureCount);
-  ESP_LOGD(TAG, "Photo path: %s", photoPath);
+  // timestamp
+  unsigned long timestamp = millis();
+
+
+  String photoPath = Path::ROOT_SPOOL + String("/") + String(timestamp) + ".jpg";
+  ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
   takeNewPhoto(photoPath);
 
   pictureCount++;

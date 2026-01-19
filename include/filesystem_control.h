@@ -9,6 +9,8 @@
 
 void initMicroSDCard();
 void initFileSystem();
+bool stageFileForDownload();
+void deleteStagingDirectory();
 
 
 /** @} */
