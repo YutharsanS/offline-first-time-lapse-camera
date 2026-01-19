@@ -1,8 +1,8 @@
-import { useTimelapse } from "./hooks/useTimelapse"
+import { useTimelapse } from "./hooks/useTimelapse" 
 
 const App = () => {
   const {
-    status, progress, details, videoUrl, error, generateTimelapse, reset
+    status, progress, details, videoUrl, error, generateTimelapse, reset, cleanUpStaging, cleanupStatus
   } = useTimelapse();
 
   const isProcessing = ['downloading', 'extracting', 'encoding'].includes(status);
@@ -70,6 +70,25 @@ const App = () => {
             <button onClick={reset} style={{ padding: '8px 16px' }}>
               Create Another
             </button>
+
+            {/* Cleanup Button */}
+                <button 
+                  onClick={cleanUpStaging}
+                  disabled={cleanupStatus === 'cleaning' || cleanupStatus === 'cleaned'}
+                  style={{ 
+                    padding: '10px 20px',
+                    marginLeft: 'auto', 
+                    background: cleanupStatus === 'error' ? '#ffcdd2' : '#f5f5f5',
+                    color: cleanupStatus === 'error' ? '#c62828' : '#333',
+                    border: '1px solid #ccc',
+                    cursor: cleanupStatus === 'cleaning' ? 'wait' : 'pointer'
+                  }}
+                >
+                  {cleanupStatus === 'idle' && 'Clean Up Staging'}
+                  {cleanupStatus === 'cleaning' && 'Cleaning...'}
+                  {cleanupStatus === 'cleaned' && '✨ Cleaned!'}
+                  {cleanupStatus === 'error' && 'Failed (Retry)'}
+                </button>
           </div>
         </div>
       )}

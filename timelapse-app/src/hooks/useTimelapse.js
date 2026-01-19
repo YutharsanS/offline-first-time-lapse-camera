@@ -2,6 +2,7 @@ import { useState, useRef } from "react";
 import untar from 'js-untar';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 import logger from '../services/logger';
+import timelapseService from '../services/timelapseService'
 
 export const useTimelapse = () => {
     // for video encoding progress
@@ -10,6 +11,9 @@ export const useTimelapse = () => {
     const [details, setDetails] = useState('');
     const [videoUrl, setVideoUrl] = useState(null);
     const [error, setError] = useState(null);
+
+    // cleanup states
+    const [ cleanupStatus, setCleanupStatus ] = useState('idle')
 
     // userefs for not triggering re-renders
     const muxerRef = useRef(null);
@@ -180,5 +184,21 @@ export const useTimelapse = () => {
         setDetails(''); 
     }
 
-    return { status, progress, details, videoUrl, error, generateTimelapse, reset}
+    const cleanUpStaging = async () => {
+        setCleanupStatus('cleaning');
+        try { 
+            logger.info('Initialization staging cleanup...');
+            await timelapseService.cleanup();
+
+            logger.info('Staging cleanup successful');
+            setCleanupStatus('cleaned');
+
+            setTimeout( () => setCleanupStatus('idle', 3000)); 
+        } catch (err) {
+            logger.error('Cleanup failed', err);
+            setCleanupStatus('error');
+        }
+    }
+
+    return { status, progress, details, videoUrl, error, generateTimelapse, reset, cleanUpStaging, cleanupStatus}
 }
