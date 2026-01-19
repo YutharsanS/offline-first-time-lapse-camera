@@ -59,8 +59,69 @@ export const useTimelapse = () => {
             }); 
 
             // TODO: Downloading TAR and processing
+            setDetails('Feteching TAR file...');
+            const response = await fetch('/api/download-all');
+            if (!response.body) throw new Error("Network error");
+
+            const reader = response.body.getReader(); // data getter for stream of data
+            const chunks = [];
+            let receivedBytes = 0;
+            const contentLength = +response.headers.get('Content-Length'); // + unary plus: conversion to integer
+
+            // tar download 
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+                chunks.push(value);
+                receivedBytes += value.length;
+                if (contentLength) {
+                    setProgress(Math.round((receivedBytes / contentLength) * 50)); // only incremental in the steps of 50, for now
+                    setDetails(`Download: ${(receivedBytes / 1024 / 1024).toFixed(1)} MB`);
+                }
+            }
+
+            // concatenting chunks into a single entity
+            const fullBuffer = new Uint8Array(receivedBytes); // memory allocation
+            let offset = 0;
+            for (const chunk of chunks) {
+                fullBuffer.set(chunk, offset); // offset acts as a marker
+                offset += chunk.length; 
+            }
+
+            //extract
+            setStatus('extracting...');
+            setDetails('Unpacking TAR...');
+            const files = await untar(fullBuffer.buffer)
+            const imageFiles = files.filter(f => f.name.toLowerCase().endsWith('.jpg')) // jpg filteration check
 
             // TODO: Encoding into Videos
+
+            setStatus('encoding');
+            let fileCount = 0;
+
+            for (const file of imageFiles){
+                fileCount++;
+                const currentProgress = 50 + Math.round(fileCount / imageFiles.length);
+                setProgress(currentProgress);
+                setDetails(`Frame: ${fileCount} / ${imageFiles.length}`);
+
+                const imgBlob = new Blob([file.buffer], { type: 'image/jpeg'});
+                const bitmap = await createImageBitmap(imgBlob);
+
+                // TODO: ONNX SUPER RESOLUTION
+
+                // resize if necessary
+                const frameBitmap = (ImageBitmap.width != 800 || ImageBitmap.height !== 600) ? 
+                await createImageBitmap(bitmap, {resizeWidth: 800, resizeHeight: 600 }) : bitmap;
+            
+                const frame = new VideoFrame(frameBitmap, { timestamp: (fileCount - 1) * frameDuration})
+                encoderRef.current.encode(frame, {keyFrame: fileCount === 1}); // enire image is saved (not just changes) - timelapse anyways
+
+                // memory mangement: conditionally closing 
+                frame.close();
+                if(frameBitmap !== bitmap) frameBitmap.close();
+                bitmap.close();
+            }
 
             // finalizing
             await encoderRef.current.flush();
@@ -81,7 +142,7 @@ export const useTimelapse = () => {
     }
 
     const reset = () => {
-        setStaus('idle'); 
+        setStatus('idle'); 
         setVideoUrl(null);
         setProgress(0);
         setDetails(''); 
