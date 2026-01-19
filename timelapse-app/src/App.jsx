@@ -50,7 +50,7 @@ const App = () => {
       )}
 
       {/* VIDEO PLAYER */}
-      {status === 'completed' && videoUrl && (
+      {status === 'done' && videoUrl && (
         <div style={{ marginTop: '20px' }}>
           <video
             controls

@@ -2,7 +2,6 @@ import { useState, useRef } from "react";
 import untar from 'js-untar';
 import { Muxer, ArrayBufferTarget } from 'mp4-muxer';
 import logger from '../services/logger';
-import log from "../services/logger";
 
 export const useTimelapse = () => {
     // for video encoding progress
@@ -122,7 +121,7 @@ export const useTimelapse = () => {
 
             for (const file of imageFiles){
                 fileCount++;
-                const currentProgress = 50 + Math.round(fileCount / imageFiles.length);
+                const currentProgress = 50 + Math.round(fileCount / imageFiles.length) * 50;
                 setProgress(currentProgress);
                 setDetails(`Frame: ${fileCount} / ${imageFiles.length}`);
 
@@ -159,6 +158,10 @@ export const useTimelapse = () => {
             const blob = new Blob([buffer], {type: 'video/mp4'});
             setVideoUrl(URL.createObjectURL(blob));
             logger.info(`Video generated successfully. Blob size: ${blob.size}`);
+
+            // Small delay to let React process the URL state change
+            await new Promise(r => setTimeout(r, 50));
+
             setStatus('done');
 
         } catch (err){
