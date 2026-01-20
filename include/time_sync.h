@@ -21,7 +21,7 @@
 void setupSNTP();
 
 /**
- * @brief Polls the CPU untill time is synced
+ * @brief Polls the CPU until time is synced
  * @warning BLOCKING operation
 */
 void initSNTP();
