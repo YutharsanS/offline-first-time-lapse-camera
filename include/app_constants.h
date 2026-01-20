@@ -34,4 +34,13 @@ namespace Path {
      */
     constexpr const char* ROOT_SPOOL = "/spool";
 
+
+    /**
+     * @brief   SNTP configurations
+     * @details SNTP server, timezone, and offset configurations
+     */
+    constexpr const char* NTP_SERVER_1 = "pool.ntp.org";
+    constexpr const char* NTP_SERVER_2 = "time.nist.gov";
+    constexpr const char* TIME_ZONE = "Asia/Colombo";
+
 }

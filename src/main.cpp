@@ -23,6 +23,7 @@
 #include <camera_control.h>
 #include <filesystem_control.h>
 #include <web_server.h>
+#include <time_sync.h>
 
 // logger
 static const char* TAG = "MAIN";
@@ -52,6 +53,9 @@ void setup() {
 
   // Wifi initialization
   wifiInit(WIFI_SSID, WIFI_PWD);
+
+  // Initialize SNTP
+  initSNTP();
 
   // Initialize the MicroSD
   initMicroSDCard();
