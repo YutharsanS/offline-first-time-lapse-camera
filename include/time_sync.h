@@ -7,8 +7,8 @@
 #define TIME_SYNC_H
 
 /**
- * @defgroup Time synchoronization 
- * @brief Time synchoronization using SNTP protocol
+ * @defgroup Time synchronization 
+ * @brief Time synchronization using SNTP protocol
  * @{
  */
 
@@ -21,13 +21,13 @@
 void setupSNTP();
 
 /**
- * @brief Polls the CPU untill time is synced
+ * @brief Polls the CPU until time is synced
  * @warning BLOCKING operation
 */
 void initSNTP();
 
 /**
- * @brief 
+ * @brief Checks whether the system time has been successfully synchronized with the NTP server.
  * Checks whether the time is established or not by reading from `tm` object
  * @return true If the time value initialized properly
  * @return false If the time value is not initialized properly
@@ -36,7 +36,7 @@ bool isTimeSet();
 
 /**
  * @brief Callback function triggered when SNTP sync completes.
- * * @param t Pointer to the timeval structure containing the synced time.
+ * @param t Pointer to the timeval structure containing the synced time.
  */
 void timeSyncCallback(struct timeval *t);
 
