@@ -33,6 +33,7 @@ void initSNTP() {
 
 bool isTimeSet() {
     struct tm timeinfo; 
+    // Arduino dependency
     if(!getLocalTime(&timeinfo)){
         return false;
     }

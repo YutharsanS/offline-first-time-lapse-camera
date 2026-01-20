@@ -30,6 +30,7 @@
 #include <esp_log.h>
 static const char* TAG = "FILE_SYSTEM";
 
+
 void initMicroSDCard() {
   ESP_LOGI(TAG, "Mounting MicroSD card.....\n");
   if (!SD_MMC.begin()){
@@ -55,11 +56,7 @@ void initFileSystem(){
   }
 }
 
-/**
- * @brief Stages the all the files in /spool directory
- * @param[out] bool is return to indicate the success of staging
- * @warning uses NON-ATOMIC operations, more reliable approaches to be taken to account failures
-*/
+
 bool stageFileForDownload() {
   // safety check: forcing previous staging
   if (SD_MMC.exists(Path::ROOT_STAGE)){
@@ -87,10 +84,6 @@ bool stageFileForDownload() {
   }
 }
 
-/**
- * @brief Excecuted upon POST request to /api/, deletes `/staging` directory 
- * @warning uses NON-ATOMIC operations, more reliable approaches to be taken to account failures
-*/
 void deleteStagingDirectory() {
   if (!SD_MMC.exists(Path::ROOT_STAGE)){
     return;
@@ -106,4 +99,17 @@ void deleteStagingDirectory() {
 
   SD_MMC.rmdir(Path::ROOT_STAGE);
   ESP_LOGI(TAG, "Staging Deleted");
+}
+
+std::string getNewFileName() {
+  //get current time
+  std::time_t now = std::time(nullptr);
+  std::tm* local_time = std::localtime(&now);
+
+  char buffer[20];
+
+  // memory safe: boundary check
+  std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H-%M-%S", local_time);
+
+  return std::string(buffer); // returns a copy
 }

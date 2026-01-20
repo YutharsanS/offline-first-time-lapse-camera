@@ -41,6 +41,6 @@ namespace Path {
      */
     constexpr const char* NTP_SERVER_1 = "pool.ntp.org";
     constexpr const char* NTP_SERVER_2 = "time.nist.gov";
-    constexpr const char* TIME_ZONE = "Asia/Colombo";
+    constexpr const char* TIME_ZONE = "IST-5:30";
 
 }
