@@ -40,7 +40,7 @@ bool stageFileForDownload();
 void deleteStagingDirectory();
 
 /**
- * @brief Returns prefix for file names, compatible with ISO 8601 standard and Filesytem safe.
+ * @brief Returns prefix for file names, compatible with ISO 8601 standard and Filesystem safe.
  * @note Returns std::strings, have to be converted into C-Style strings if necessary.
 */
 std::string getNewFileName();
