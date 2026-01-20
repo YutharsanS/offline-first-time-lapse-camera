@@ -36,7 +36,7 @@ bool isTimeSet();
 
 /**
  * @brief Callback function triggered when SNTP sync completes.
- * * @param t Pointer to the timeval structure containing the synced time.
+ * @param t Pointer to the timeval structure containing the synced time.
  */
 void timeSyncCallback(struct timeval *t);
 
