@@ -27,7 +27,7 @@ void setupSNTP();
 void initSNTP();
 
 /**
- * @brief 
+ * @brief Checks whether the system time has been successfully synchronized with the NTP server.
  * Checks whether the time is established or not by reading from `tm` object
  * @return true If the time value initialized properly
  * @return false If the time value is not initialized properly
