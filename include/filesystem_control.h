@@ -34,7 +34,7 @@ void initFileSystem();
 bool stageFileForDownload();
 
 /**
- * @brief Excecuted upon POST request to /api/, deletes `/staging` directory 
+ * @brief Executed upon POST request to /api/, deletes `/staging` directory 
  * @warning uses NON-ATOMIC operations, more reliable approaches to be taken to account failures
 */
 void deleteStagingDirectory();
