@@ -23,6 +23,7 @@
 #include <camera_control.h>
 #include <filesystem_control.h>
 #include <web_server.h>
+#include <time_sync.h>
 
 // logger
 static const char* TAG = "MAIN";
@@ -50,8 +51,11 @@ void setup() {
  
   ESP_LOGD(TAG, "Delay Time = %u ms", delayTime);
 
-  // Wifi initialization
-  wifiInit(WIFI_SSID, WIFI_PWD);
+  // Wifi initialization : blocking
+  wifiInit(WIFI_SSID, WIFI_PWD); 
+
+  // Initialize SNTP : blocking
+  initSNTP();
 
   // Initialize the MicroSD
   initMicroSDCard();
