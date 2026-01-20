@@ -7,8 +7,8 @@
 #define TIME_SYNC_H
 
 /**
- * @defgroup Time synchoronization 
- * @brief Time synchoronization using SNTP protocol
+ * @defgroup Time synchronization 
+ * @brief Time synchronization using SNTP protocol
  * @{
  */
 
