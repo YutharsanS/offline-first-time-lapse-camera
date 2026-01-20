@@ -51,10 +51,10 @@ void setup() {
  
   ESP_LOGD(TAG, "Delay Time = %u ms", delayTime);
 
-  // Wifi initialization
-  wifiInit(WIFI_SSID, WIFI_PWD);
+  // Wifi initialization : blocking
+  wifiInit(WIFI_SSID, WIFI_PWD); 
 
-  // Initialize SNTP
+  // Initialize SNTP : blocking
   initSNTP();
 
   // Initialize the MicroSD

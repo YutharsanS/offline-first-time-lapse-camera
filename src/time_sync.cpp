@@ -31,7 +31,6 @@ void initSNTP() {
     ESP_LOGD(TAG, "Time synced");
 }
 
-// time validity check
 bool isTimeSet() {
     struct tm timeinfo; 
     if(!getLocalTime(&timeinfo)){
