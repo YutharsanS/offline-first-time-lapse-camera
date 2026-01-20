@@ -107,3 +107,15 @@ void deleteStagingDirectory() {
   SD_MMC.rmdir(Path::ROOT_STAGE);
   ESP_LOGI(TAG, "Staging Deleted");
 }
+
+std::string getNewFileName() {
+  //get current time
+  std::time_t now = std::time(nullptr);
+  std::tm* local_time = std::localtime(&now);
+
+  char buffer[20];
+
+  std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H-%M-%S", local_time);
+
+  return std::string(buffer);
+}
