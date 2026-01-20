@@ -22,7 +22,7 @@ void initMicroSDCard();
  /**
  * @brief Initializes LittleFS file system
  * 
- * For now, LittleFS is only used for static website serving for configuarations.
+ * For now, LittleFS is only used for static website serving for configurations.
  */
 void initFileSystem();
 
