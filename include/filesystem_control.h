@@ -27,7 +27,7 @@ void initMicroSDCard();
 void initFileSystem();
 
 /**
- * @brief Stages the all the files in /spool directory
+ * @brief Stages all the files in /spool directory
  * @param[out] bool is return to indicate the success of staging
  * @warning uses NON-ATOMIC operations, more reliable approaches to be taken to account failures
 */
