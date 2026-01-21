@@ -1,0 +1,152 @@
+#include <Arduino.h>
+#include <unity.h>
+#include <SD_MMC.h>
+
+#include "filesystem_control.h"
+#include "app_constants.h"
+
+#include <esp_log.h>
+#include <soc/soc.h>
+#include "soc/rtc_cntl_reg.h"
+#include "esp_task_wdt.h"
+
+static const char *TAG = "TEST_RUNNER";
+
+static bool sd_mounted = false;
+
+void removeDirRecursively(const char *path) {
+    if (!SD_MMC.exists(path)) return;
+
+    File dir = SD_MMC.open(path);
+    if (!dir || !dir.isDirectory()) return;
+
+    File file = dir.openNextFile();
+    while (file) {
+        if (file.isDirectory()) {
+            removeDirRecursively(file.path());
+        } else {
+            SD_MMC.remove(file.path());
+        }
+        file = dir.openNextFile();
+    }
+    SD_MMC.rmdir(path);
+}
+
+
+// helper function for creating dummy file
+void createDummyFile(const char* path, const char* content) {
+    File f = SD_MMC.open(path, FILE_WRITE);
+    f.print(content);
+    f.close();
+}
+
+// special test fixture - runs after each test
+void setUp(void) {
+    if (!sd_mounted) return;
+    //clean state
+    if (SD_MMC.exists(Path::ROOT_STAGE)){
+        // may have to recrusively delete files
+        removeDirRecursively(Path::ROOT_STAGE);
+    }
+
+    if (SD_MMC.exists(Path::ROOT_SPOOL)){
+        // may have to recrusively delete files
+        removeDirRecursively(Path::ROOT_SPOOL);
+    }
+
+    SD_MMC.mkdir(Path::ROOT_SPOOL);
+}
+
+// specidal cleanup function - runs after each test for cleanup
+void tearDown(void) {
+;
+}
+
+
+// TEST CASES
+
+// Case 1
+// Verify that files DO NOT get deleted without confirmation
+void test_files_persist_without_confirmation() {
+    const char* path_o = (std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg").c_str();
+    const char* path_t = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
+
+    createDummyFile(path_o, "Test case 1");
+
+    // stage files
+    bool staged = stageFileForDownload();
+
+    // assert
+    TEST_ASSERT_TRUE(staged);
+    TEST_ASSERT_TRUE(SD_MMC.exists(path_t));
+
+    // Delay check for persistence
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_t), "Data deleted prematurely without confirmation");
+}
+
+// Case 2
+// Verify that files are deleted after the confirmation
+void test_cleanup_after_confirmation() {
+    const char* path_o = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
+    
+    SD_MMC.mkdir(Path::ROOT_STAGE);
+    createDummyFile(path_o, "Test 2");
+
+    // execute
+    deleteStagingDirectory();
+
+    // assert
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(Path::ROOT_STAGE), "Stagining directory is not removed.");
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_o), "File is not deleted after confirmation");
+}
+
+//Case 3 
+// Verify pre existing stage DOES NOT getting overwritten
+void test_staged_retry() {
+    const char* path_old = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
+    const char* path_new = (std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg").c_str();
+    createDummyFile(path_old, "Test 3 - old");
+    createDummyFile(path_new, "Test 3 - new");
+
+    // exectute
+    bool staged = stageFileForDownload();
+
+    // assert
+    TEST_ASSERT_TRUE(staged);
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_old), "Alredy staged files are replaced upon retry.");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_new), "New files are moved to stage without finishing the previous.");
+}
+
+// Arduinio entry points
+void setup() {
+    
+    
+    WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
+    disableCore0WDT();
+    
+    Serial.begin(115200);
+    
+    delay(3000); 
+
+    Serial.println("\n\n--- STARTING TESTS NOW ---\n"); 
+    UNITY_BEGIN();
+
+    if (!SD_MMC.begin("/sdcard", true)) {
+        ESP_LOGE(TAG, "SD Card Mounting Failed.");
+        sd_mounted = false;
+        UNITY_END();
+        return; 
+    } else {
+        sd_mounted = true;
+        ESP_LOGI(TAG, "SD Card Mounted (1-Bit Mode)");
+    }
+
+    RUN_TEST(test_files_persist_without_confirmation);
+    RUN_TEST(test_cleanup_after_confirmation);
+    RUN_TEST(test_staged_retry);
+
+    UNITY_END();
+}
+
+void loop() {};
+
