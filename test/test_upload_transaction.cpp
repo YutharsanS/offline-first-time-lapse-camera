@@ -121,7 +121,7 @@ void test_staged_retry() {
     createDummyFile(path_old.c_str(), "Test 3 - old");
     createDummyFile(path_new.c_str(), "Test 3 - new");
 
-    // exectute
+    // execute
     bool staged = stageFileForDownload();
 
     // assert
