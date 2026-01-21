@@ -130,7 +130,7 @@ void test_staged_retry() {
     TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_exp.c_str()), "New files are moved to stage without finishing the previous.");
 }
 
-// Arduinio entry points
+// Arduino entry points
 void setup() {
         
     Serial.begin(115200);
