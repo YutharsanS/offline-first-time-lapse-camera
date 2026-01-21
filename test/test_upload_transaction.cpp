@@ -15,7 +15,7 @@ static const char *TAG = "TEST_RUNNER";
 static bool sd_mounted = false;
 
 void removeDirRecursively(const char *path) {
-    if (!SD_MMC.exists(path)) return;
+    if (!SD_MMC.exists(path) && !sd_mounted) return;
 
     File dir = SD_MMC.open(path);
     if (!dir || !dir.isDirectory()) return;
@@ -68,53 +68,53 @@ void tearDown(void) {
 // Case 1
 // Verify that files DO NOT get deleted without confirmation
 void test_files_persist_without_confirmation() {
-    const char* path_o = (std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg").c_str();
-    const char* path_t = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
+    const std::string path_o = std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg";
+    const std::string  path_t = std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg";
 
-    createDummyFile(path_o, "Test case 1");
+    createDummyFile(path_o.c_str(), "Test case 1");
 
     // stage files
     bool staged = stageFileForDownload();
 
     // assert
     TEST_ASSERT_TRUE(staged);
-    TEST_ASSERT_TRUE(SD_MMC.exists(path_t));
+    TEST_ASSERT_TRUE(SD_MMC.exists(path_t.c_str()));
 
     // Delay check for persistence
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_t), "Data deleted prematurely without confirmation");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_t.c_str()), "Data deleted prematurely without confirmation");
 }
 
 // Case 2
 // Verify that files are deleted after the confirmation
 void test_cleanup_after_confirmation() {
-    const char* path_o = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
+    const std::string path_o = std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg";
     
     SD_MMC.mkdir(Path::ROOT_STAGE);
-    createDummyFile(path_o, "Test 2");
+    createDummyFile(path_o.c_str(), "Test 2");
 
     // execute
     deleteStagingDirectory();
 
     // assert
     TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(Path::ROOT_STAGE), "Stagining directory is not removed.");
-    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_o), "File is not deleted after confirmation");
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_o.c_str()), "File is not deleted after confirmation");
 }
 
 //Case 3 
 // Verify pre existing stage DOES NOT getting overwritten
 void test_staged_retry() {
-    const char* path_old = (std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg").c_str();
-    const char* path_new = (std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg").c_str();
-    createDummyFile(path_old, "Test 3 - old");
-    createDummyFile(path_new, "Test 3 - new");
+    const std::string path_old = std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg";
+    const std::string path_new = std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg";
+    createDummyFile(path_old.c_str(), "Test 3 - old");
+    createDummyFile(path_new.c_str(), "Test 3 - new");
 
     // exectute
     bool staged = stageFileForDownload();
 
     // assert
     TEST_ASSERT_TRUE(staged);
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_old), "Alredy staged files are replaced upon retry.");
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_new), "New files are moved to stage without finishing the previous.");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_old.c_str()), "Alredy staged files are replaced upon retry.");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_new.c_str()), "New files are moved to stage without finishing the previous.");
 }
 
 // Arduinio entry points
