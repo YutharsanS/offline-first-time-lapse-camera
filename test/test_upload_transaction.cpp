@@ -69,7 +69,7 @@ void setUp(void) {
     SD_MMC.mkdir(Path::ROOT_SPOOL);
 }
 
-// specidal cleanup function - runs after each test for cleanup
+// special cleanup function - runs after each test for cleanup
 void tearDown(void) {
 ;
 }
