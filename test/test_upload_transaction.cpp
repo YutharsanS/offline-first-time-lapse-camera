@@ -32,6 +32,21 @@ void removeDirRecursively(const char *path) {
 
 // helper function for creating dummy file
 void createDummyFile(const char* path, const char* content) {
+
+
+    // create necessary sub directories
+    std::string pathStr = path;
+    size_t lastSlash = pathStr.find_last_of("/");
+    
+    if (lastSlash != std::string::npos) {
+        std::string folder = pathStr.substr(0, lastSlash);
+        
+        // 2. Create the directory if it doesn't exist
+        if (!SD_MMC.exists(folder.c_str())) {
+            SD_MMC.mkdir(folder.c_str());
+        }
+    }
+
     File f = SD_MMC.open(path, FILE_WRITE);
     f.print(content);
     f.close();
@@ -111,8 +126,8 @@ void test_staged_retry() {
 
     // assert
     TEST_ASSERT_TRUE(staged);
-    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_old.c_str()), "Already staged files are replaced upon retry.");
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_exp.c_str()), "New files are moved to stage without finishing the previous.");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_old.c_str()), "Already staged files are replaced upon retry.");
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_exp.c_str()), "New files are moved to stage without finishing the previous.");
 }
 
 // Arduinio entry points
