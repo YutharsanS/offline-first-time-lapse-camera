@@ -108,7 +108,7 @@ void test_cleanup_after_confirmation() {
     deleteStagingDirectory();
 
     // assert
-    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(Path::ROOT_STAGE), "Stagining directory is not removed.");
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(Path::ROOT_STAGE), "Staging directory is not removed.");
     TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_o.c_str()), "File is not deleted after confirmation");
 }
 
