@@ -12,7 +12,7 @@ static const char *TAG = "TEST_RUNNER";
 static bool sd_mounted = false;
 
 void removeDirRecursively(const char *path) {
-    if (!SD_MMC.exists(path) && !sd_mounted) return;
+    if (!SD_MMC.exists(path) || !sd_mounted) return;
 
     File dir = SD_MMC.open(path);
     if (!dir || !dir.isDirectory()) return;
