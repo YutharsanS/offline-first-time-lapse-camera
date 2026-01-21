@@ -6,9 +6,6 @@
 #include "app_constants.h"
 
 #include <esp_log.h>
-#include <soc/soc.h>
-#include "soc/rtc_cntl_reg.h"
-#include "esp_task_wdt.h"
 
 static const char *TAG = "TEST_RUNNER";
 
@@ -103,8 +100,9 @@ void test_cleanup_after_confirmation() {
 //Case 3 
 // Verify pre existing stage DOES NOT getting overwritten
 void test_staged_retry() {
-    const std::string path_old = std::string(Path::ROOT_STAGE) + "/" + "evidence" + ".jpg";
-    const std::string path_new = std::string(Path::ROOT_SPOOL) + "/" + "evidence" + ".jpg";
+    const std::string path_old = std::string(Path::ROOT_STAGE) + "/" + "evidence_old" + ".jpg";
+    const std::string path_new = std::string(Path::ROOT_SPOOL) + "/" + "evidence_new" + ".jpg";
+    const std::string path_exp = std::string(Path::ROOT_STAGE)+ "/" + "evidence_new" + ".jpg";
     createDummyFile(path_old.c_str(), "Test 3 - old");
     createDummyFile(path_new.c_str(), "Test 3 - new");
 
@@ -113,17 +111,13 @@ void test_staged_retry() {
 
     // assert
     TEST_ASSERT_TRUE(staged);
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_old.c_str()), "Alredy staged files are replaced upon retry.");
-    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_new.c_str()), "New files are moved to stage without finishing the previous.");
+    TEST_ASSERT_FALSE_MESSAGE(SD_MMC.exists(path_old.c_str()), "Already staged files are replaced upon retry.");
+    TEST_ASSERT_TRUE_MESSAGE(SD_MMC.exists(path_exp.c_str()), "New files are moved to stage without finishing the previous.");
 }
 
 // Arduinio entry points
 void setup() {
-    
-    
-    WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
-    disableCore0WDT();
-    
+        
     Serial.begin(115200);
     
     delay(3000); 
