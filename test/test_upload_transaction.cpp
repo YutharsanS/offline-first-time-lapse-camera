@@ -140,14 +140,14 @@ void setup() {
     Serial.println("\n\n--- STARTING TESTS NOW ---\n"); 
     UNITY_BEGIN();
 
-    if (!SD_MMC.begin("/sdcard", true)) {
+    if (!SD_MMC.begin()) {
         ESP_LOGE(TAG, "SD Card Mounting Failed.");
         sd_mounted = false;
         UNITY_END();
         return; 
     } else {
         sd_mounted = true;
-        ESP_LOGI(TAG, "SD Card Mounted (1-Bit Mode)");
+        ESP_LOGI(TAG, "SD Card Mounted");
     }
 
     RUN_TEST(test_files_persist_without_confirmation);
