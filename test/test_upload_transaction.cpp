@@ -57,12 +57,12 @@ void setUp(void) {
     if (!sd_mounted) return;
     //clean state
     if (SD_MMC.exists(Path::ROOT_STAGE)){
-        // may have to recrusively delete files
+        // may have to recursively delete files
         removeDirRecursively(Path::ROOT_STAGE);
     }
 
     if (SD_MMC.exists(Path::ROOT_SPOOL)){
-        // may have to recrusively delete files
+        // may have to recursively delete files
         removeDirRecursively(Path::ROOT_SPOOL);
     }
 
