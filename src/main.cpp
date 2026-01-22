@@ -36,6 +36,7 @@ unsigned int pictureCount = 0;
 // Define delay time
 unsigned int delayTime = 10000;
 
+#ifndef PIO_UNIT_TESTING 
 
 void setup() {
  
@@ -80,3 +81,4 @@ void loop() {
   pictureCount++;
   delay(delayTime);
 }
+#endif
