@@ -71,7 +71,7 @@ void setUp(void) {
 
 // special cleanup function - runs after each test for cleanup
 void tearDown(void) {
-;
+    // No cleanup required after each test.
 }
 
 
