@@ -25,6 +25,9 @@
 #include <web_server.h>
 #include <time_sync.h>
 
+// tracing
+#include <mabutrace.h>
+
 // logger
 static const char* TAG = "MAIN";
 
@@ -66,13 +69,17 @@ void setup() {
 
   // Initialize the Async web server
   initAsyncWebServer();
+
+  // initialize MabuTrce and start the web server
+  mabutrace_init();
+  mabutrace_start_server(81);
+
+  Serial.print("MabuTrace server started. Go to http://");
+  Serial.print(WiFi.localIP());
+  Serial.println(":81/ to capture a trace.");
 }
  
 void loop() {
-
-  // timestamp
-  unsigned long timestamp = millis();
-
 
   String photoPath = Path::ROOT_SPOOL + String("/") + String(getNewFileName().c_str()) + ".jpg";
   ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
