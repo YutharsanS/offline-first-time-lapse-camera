@@ -26,7 +26,7 @@ void initSNTP() {
 
     ESP_LOGI(TAG, "Syncing time");
     while(!isTimeSet() && (millis() - start_time) < Time::SNTP_TIMEOUT) {
-        ESP_LOGD(TAG, "Re-sync time");
+        ESP_LOGW(TAG, "Re-sync time");
         delay(500);
     }
 
