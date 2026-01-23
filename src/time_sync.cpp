@@ -30,10 +30,10 @@ void initSNTP() {
         delay(500);
     }
 
-    if ((millis() - start_time) < Time::SNTP_TIMEOUT) {
+    if (isTimeSet()) {
         ESP_LOGD(TAG, "Time synced");
     } else {
-        ESP_LOGW(TAG, "Time is not synced, uses default time");
+        ESP_LOGW(TAG, "Time not synced; using default time");
     }
 }
 
