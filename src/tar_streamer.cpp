@@ -2,10 +2,10 @@
 #include <SD_MMC.h>
 #include <app_constants.h>
 #include <esp_log.h>
+#include <mabutrace.h> 
 
 const static char* TAG = "TAR_STREAMER";
 
-// State variables for streaming
 File rootDir;
 File currentFile;
 bool isStreaming = false;
@@ -13,16 +13,23 @@ bool sendHeader = false;
 size_t remainingFileBytes = 0;
 
 size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
-    // Reset Logic - page refreshes starts a fresh download
+    // [TRACE] Measure the total time the network keeps us busy
+    TRACE_SCOPE("TarCallback_Total");
+
     if (index == 0) {
-        // Close everything, open root
+        TRACE_INSTANT("Stream_Reset", COLOR_DARK_RED);
         isStreaming = true;
-        if (rootDir) rootDir.close(); // closing the resources if they are not closed properly critical since download intterputs are very common
+        if (rootDir) rootDir.close();
         if (currentFile) currentFile.close();
         sendHeader = true;
         remainingFileBytes = 0;
 
-        rootDir = SD_MMC.open(Path::ROOT_STAGE);
+        // [TRACE] Measure Root Open Time
+        {
+            TRACE_SCOPE("FS_Open_Root");
+            rootDir = SD_MMC.open(Path::ROOT_STAGE);
+        }
+        
         if(!rootDir) {
             ESP_LOGE(TAG, "Failed to open root directory");
             return 0;
@@ -30,95 +37,97 @@ size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
     }
 
     if (index > 0 && !rootDir) {
-        ESP_LOGD(TAG, "Directory is closed mid stream, streaming stops");
         return 0;
     }
 
-    // intialize bytesWritten
     size_t bytesWritten = 0;
 
-    // Buffer filling
     while (bytesWritten < maxLen) {
-        // State: search for a file
+        // State: Search for a file
         if (!currentFile) {
-            currentFile = rootDir.openNextFile();
-            if(!currentFile) {
-                // can't open files anymore - EOF
-                // clean up
-                // return the final size
-                if (maxLen - bytesWritten >= 1024) {
-                    memset(buffer + bytesWritten, 0, 1024); // pad the rest of the bytes with 0 for 1024 bits : TAR EOF
+            // [TRACE] CRITICAL: This measures the "Directory Walk" latency
+            // If this bar is long, your file system is the bottleneck.
+            {
+                TRACE_SCOPE("FS_Dir_NextFile");
+                currentFile = rootDir.openNextFile();
+            }
 
-                    //clean up
+            if(!currentFile) {
+                // EOF Logic
+                if (maxLen - bytesWritten >= 1024) {
+                    memset(buffer + bytesWritten, 0, 1024);
                     rootDir.close();
                     isStreaming = false;
-                    ESP_LOGD(TAG, "Stream Done: Success!");
-                    return bytesWritten + 1024; // stop transmission and accoutn for the EOF
+                    TRACE_INSTANT("Stream_Success", COLOR_GREEN);
+                    return bytesWritten + 1024;
                 }
-
-                return bytesWritten; // wait for bufferspace to write EOF
+                return bytesWritten;
             }
 
             if (currentFile.isDirectory()) {
                 currentFile.close();
                 continue;
             }
-
-            sendHeader = true; // file is there, prepare header
+            sendHeader = true;
         }
 
         // State: Sending header
         if (sendHeader) {
-            // check if we have 512 bytes in buffer
-            // create header and write to buffer
             if (maxLen - bytesWritten < 512) {
-                return bytesWritten; // return with the current data, wait for fresh buffer
+                return bytesWritten;
             }
 
-            TarStreamer::createHeader(currentFile.name(), currentFile.size(), buffer + bytesWritten); // not an EOF, write the header
+            // [TRACE] Measure Header Creation (CPU Bound)
+            {
+                TRACE_SCOPE("CPU_Make_Header");
+                TarStreamer::createHeader(currentFile.name(), currentFile.size(), buffer + bytesWritten);
+            }
 
             bytesWritten += 512;
-            remainingFileBytes = currentFile.size(); // actual file size that's gonna be sent
-            sendHeader = false; // skip writing header 
+            remainingFileBytes = currentFile.size();
+            sendHeader = false;
         }
 
         // State: Sending data
         if (remainingFileBytes > 0) {
-            // read min(buffer size, bytes left in file)
-            // update 'written' and 'remaining file bytes'
             size_t toRead = min(maxLen - bytesWritten, remainingFileBytes);
             if (toRead == 0) return bytesWritten;
 
-            size_t read = currentFile.read(buffer + bytesWritten, toRead);
+            // [TRACE] CRITICAL: This measures raw SD Card Read Speed
+            // If this bar is long, your SD card class/wiring is the bottleneck.
+            size_t read = 0;
+            {
+                TRACE_SCOPE("FS_Read_Data");
+                read = currentFile.read(buffer + bytesWritten, toRead);
+            }
+
             bytesWritten += read;
             remainingFileBytes -= read;
         }
 
         // State: Finishing file (padding)
         if (remainingFileBytes == 0 && !sendHeader) {
-            // calculate padding needed to reach 512 alignment
-            // check if we have space in buffer for padding
-            // write padding zeros
-            // close the file to restart everything
-            if (remainingFileBytes == 0 && !sendHeader) {
-                size_t paddingNeeded = 512 - (currentFile.size() % 512);
-                if (paddingNeeded == 512) paddingNeeded = 0;
+            // [TRACE] Measure Padding Logic
+            TRACE_SCOPE("CPU_Padding_Logic");
 
-                if (paddingNeeded > 0) {
-                    if(maxLen - bytesWritten < paddingNeeded){
-                        return bytesWritten; // can't pad
-                    }
+            size_t paddingNeeded = 512 - (currentFile.size() % 512);
+            if (paddingNeeded == 512) paddingNeeded = 0;
 
-                    memset(buffer + bytesWritten, 0, paddingNeeded);
-                    bytesWritten += paddingNeeded;
+            if (paddingNeeded > 0) {
+                if(maxLen - bytesWritten < paddingNeeded){
+                    return bytesWritten;
                 }
+                memset(buffer + bytesWritten, 0, paddingNeeded);
+                bytesWritten += paddingNeeded;
             }
 
-            // safety cleanup
             currentFile.close();
-            currentFile = File(); // reset the file
+            currentFile = File();
         }
     }
+
+    // [TRACE] Track buffer utilization efficiency
+    TRACE_COUNTER("Buffer_Fill_Level", bytesWritten);
 
     return bytesWritten;
 }
