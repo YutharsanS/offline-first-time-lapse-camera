@@ -48,6 +48,11 @@ void createDummyFile(const char* path, const char* content) {
     }
 
     File f = SD_MMC.open(path, FILE_WRITE);
+    if (!f){
+        ESP_LOGE(TAG, "Couldn't open the file: %s", path);
+        return;
+    }
+
     f.print(content);
     f.close();
 }
