@@ -54,5 +54,5 @@ namespace Time {
      * @brief   Time related constants
      */
 
-    constexpr const long SNTP_TIMEOUT = 30000; // ms
+    constexpr const unsigned long SNTP_TIMEOUT = 30000; // ms
 }

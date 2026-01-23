@@ -22,7 +22,7 @@ void setupSNTP() {
 void initSNTP() {
     setupSNTP();
 
-    long start_time = millis();
+    unsigned long start_time = millis();
 
     ESP_LOGI(TAG, "Syncing time");
     while(!isTimeSet() && (millis() - start_time) < Time::SNTP_TIMEOUT) {
