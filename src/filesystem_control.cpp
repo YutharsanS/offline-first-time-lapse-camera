@@ -106,6 +106,12 @@ std::string getNewFileName() {
   std::time_t now = std::time(nullptr);
   std::tm* local_time = std::localtime(&now);
 
+  assert(local_time != nullptr);
+
+  if(local_time == nullptr){
+    ESP_LOGW(TAG, "Time convertion falied, fallback to default time");
+  }
+
   char buffer[20];
 
   // memory safe: boundary check
