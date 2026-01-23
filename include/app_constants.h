@@ -33,8 +33,15 @@ namespace Path {
      * @details Files in this directory are intended for the transmission queue.
      */
     constexpr const char* ROOT_SPOOL = "/spool";
+}
 
-
+/**
+ * @namespace Path
+ * @brief     Isolated scope for file system path constants.
+ * @details   Using this namespace prevents naming collisions
+ * with other libraries or global variables.
+ */
+namespace Time {
     /**
      * @brief   SNTP configurations
      * @details SNTP server, timezone, and offset configurations
@@ -42,5 +49,10 @@ namespace Path {
     constexpr const char* NTP_SERVER_1 = "pool.ntp.org";
     constexpr const char* NTP_SERVER_2 = "time.nist.gov";
     constexpr const char* TIME_ZONE = "IST-5:30";
+    
+    /**
+     * @brief   Time related constants
+     */
 
+    constexpr const long SNTP_TIMEOUT = 30000; // ms
 }

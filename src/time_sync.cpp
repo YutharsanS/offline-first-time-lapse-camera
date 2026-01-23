@@ -11,7 +11,7 @@ void timeSyncCallback(struct timeval *t){
 
 void setupSNTP() {
     // set the time zone
-    configTzTime(Path::TIME_ZONE, Path::NTP_SERVER_1, Path::NTP_SERVER_2);
+    configTzTime(Time::TIME_ZONE, Time::NTP_SERVER_1, Time::NTP_SERVER_2);
 
     // set callback
     sntp_set_time_sync_notification_cb(timeSyncCallback);
@@ -22,13 +22,19 @@ void setupSNTP() {
 void initSNTP() {
     setupSNTP();
 
-    ESP_LOGD(TAG, "Syncing time");
-    while(!isTimeSet()) {
-        printf(".");
+    long start_time = millis();
+
+    ESP_LOGI(TAG, "Syncing time");
+    while(!isTimeSet() && (millis() - start_time) < Time::SNTP_TIMEOUT) {
+        ESP_LOGD(TAG, "Re-sync time");
         delay(500);
     }
 
-    ESP_LOGD(TAG, "Time synced");
+    if ((millis() - start_time) < Time::SNTP_TIMEOUT) {
+        ESP_LOGD(TAG, "Time synced");
+    } else {
+        ESP_LOGW(TAG, "Time is not synced, uses default time");
+    }
 }
 
 bool isTimeSet() {
