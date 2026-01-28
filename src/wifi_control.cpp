@@ -16,6 +16,7 @@ static const char* TAG = "WIFI";
 
 void wifiInit( const char* SSID, const char* PWD){
     WiFi.begin(SSID, PWD);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     
     while(WiFi.status() != WL_CONNECTED) {
         ESP_LOGW(TAG, "Wifi not connected. Reconnecting ...");

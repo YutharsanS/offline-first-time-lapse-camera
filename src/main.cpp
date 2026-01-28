@@ -78,14 +78,16 @@ void setup() {
   Serial.print(WiFi.localIP());
   Serial.println(":81/ to capture a trace.");
 }
- 
+unsigned long lastAction  = 0;
+
 void loop() {
 
-  String photoPath = Path::ROOT_SPOOL + String("/") + String(getNewFileName().c_str()) + ".jpg";
-  ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
-  takeNewPhoto(photoPath);
-
-  pictureCount++;
-  delay(delayTime);
+  if (millis() - lastAction > delayTime){
+    String photoPath = Path::ROOT_SPOOL + String("/") + String(getNewFileName().c_str()) + ".jpg";
+    ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
+    takeNewPhoto(photoPath);
+    pictureCount++;
+    lastAction = millis();
+  }
 }
 #endif

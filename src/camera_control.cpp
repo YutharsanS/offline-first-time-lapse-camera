@@ -10,6 +10,7 @@
 #include <camera_control.h>
 #include <camera_pins.h>
 #include <camera_quality_adjustments.h>
+#include <mabutrace.h>
 
 
 // camera libraries
@@ -101,6 +102,9 @@ void configESPCamera() {
 }
 
 void takeNewPhoto(String path) {
+
+  TRACE_SCOPE("takeNewPhoto", COLOR_DARK_ORANGE);
+
   // Setup frme buffer
   camera_fb_t* fb = esp_camera_fb_get(); // pointer since pass by value requried memory allocation of large amount of image data
 

@@ -14,6 +14,7 @@
 #include <SD_MMC.h>
 #include <filesystem_control.h>
 #include <app_constants.h>
+#include <mabutrace.h>
 
 const static char* TAG = "WEB_SERVER";
 
@@ -44,6 +45,13 @@ void initAsyncWebServer() {
  * @see tarChunckCallBack 
 */
 void handleDownload(AsyncWebServerRequest *request) {
+
+  TRACE_SCOPE("TAR_DOWNLOAD");
+
+  // Disable Nagel's algorithm
+  // if(request->client()) {
+  //   request->client()->setNoDelay(true);
+  // }
 
   // Data preparation : Staging
   if (!SD_MMC.exists(Path::ROOT_STAGE)) {

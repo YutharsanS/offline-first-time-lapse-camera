@@ -6,25 +6,30 @@
 
 const static char* TAG = "TAR_STREAMER";
 
+// Global State Variables
 File rootDir;
 File currentFile;
 bool isStreaming = false;
-bool sendHeader = false;
 size_t remainingFileBytes = 0;
 
+// NEW: Header State Machine variables to allow partial header writes
+uint8_t headerBuffer[512];
+size_t headerBytesSent = 0;
+bool processingHeader = false; 
+
 size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
-    // [TRACE] Measure the total time the network keeps us busy
     TRACE_SCOPE("TarCallback_Total");
 
     if (index == 0) {
         TRACE_INSTANT("Stream_Reset", COLOR_DARK_RED);
         isStreaming = true;
+        processingHeader = false;
+        headerBytesSent = 0;
+        
         if (rootDir) rootDir.close();
         if (currentFile) currentFile.close();
-        sendHeader = true;
         remainingFileBytes = 0;
 
-        // [TRACE] Measure Root Open Time
         {
             TRACE_SCOPE("FS_Open_Root");
             rootDir = SD_MMC.open(Path::ROOT_STAGE);
@@ -36,65 +41,80 @@ size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
         }
     }
 
-    if (index > 0 && !rootDir) {
-        return 0;
-    }
+    if (index > 0 && !rootDir) return 0;
 
     size_t bytesWritten = 0;
 
     while (bytesWritten < maxLen) {
-        // State: Search for a file
-        if (!currentFile) {
-            // [TRACE] CRITICAL: This measures the "Directory Walk" latency
-            // If this bar is long, your file system is the bottleneck.
+        
+        // 1. STATE: Find Next File
+        // Only enter if we aren't currently busy sending a file or a header
+        if (!currentFile && !processingHeader) {
             {
                 TRACE_SCOPE("FS_Dir_NextFile");
                 currentFile = rootDir.openNextFile();
             }
 
-            if(!currentFile) {
-                // EOF Logic
-                if (maxLen - bytesWritten >= 1024) {
-                    memset(buffer + bytesWritten, 0, 1024);
+            if (!currentFile) {
+                // EOF Logic: Pad with zeros
+                size_t remainingSpace = maxLen - bytesWritten;
+                size_t paddingToWrite = (remainingSpace > 1024) ? 1024 : remainingSpace;
+                
+                memset(buffer + bytesWritten, 0, paddingToWrite);
+                
+                // Only stop if we successfully wrote the full 1024 byte TAR EOF marker
+                if (paddingToWrite == 1024) {
                     rootDir.close();
                     isStreaming = false;
                     TRACE_INSTANT("Stream_Success", COLOR_GREEN);
-                    return bytesWritten + 1024;
+                    return bytesWritten + paddingToWrite;
                 }
-                return bytesWritten;
+                return bytesWritten + paddingToWrite; 
             }
 
             if (currentFile.isDirectory()) {
                 currentFile.close();
                 continue;
             }
-            sendHeader = true;
-        }
 
-        // State: Sending header
-        if (sendHeader) {
-            if (maxLen - bytesWritten < 512) {
-                return bytesWritten;
-            }
-
-            // [TRACE] Measure Header Creation (CPU Bound)
+            // Prepare Header (Store in RAM, don't write to network yet)
             {
                 TRACE_SCOPE("CPU_Make_Header");
-                TarStreamer::createHeader(currentFile.name(), currentFile.size(), buffer + bytesWritten);
+                TarStreamer::createHeader(currentFile.name(), currentFile.size(), headerBuffer);
             }
-
-            bytesWritten += 512;
+            
+            processingHeader = true;
+            headerBytesSent = 0;
             remainingFileBytes = currentFile.size();
-            sendHeader = false;
         }
 
-        // State: Sending data
-        if (remainingFileBytes > 0) {
+        // 2. STATE: Send Header (Optimized for Partial Sends)
+        if (processingHeader) {
+            TRACE_SCOPE("Mem_Write_Header");
+            
+            size_t headerRemaining = 512 - headerBytesSent;
+            size_t spaceInPacket = maxLen - bytesWritten;
+            size_t toWrite = min(headerRemaining, spaceInPacket);
+            
+            memcpy(buffer + bytesWritten, headerBuffer + headerBytesSent, toWrite);
+            
+            bytesWritten += toWrite;
+            headerBytesSent += toWrite;
+
+            if (headerBytesSent >= 512) {
+                processingHeader = false; // Done with header, ready for data
+            } else {
+                // Packet is full! Return now.
+                // We will pick up exactly where we left off next time.
+                return bytesWritten;
+            }
+        }
+
+        // 3. STATE: Send Data
+        if (remainingFileBytes > 0 && !processingHeader) {
             size_t toRead = min(maxLen - bytesWritten, remainingFileBytes);
             if (toRead == 0) return bytesWritten;
 
-            // [TRACE] CRITICAL: This measures raw SD Card Read Speed
-            // If this bar is long, your SD card class/wiring is the bottleneck.
             size_t read = 0;
             {
                 TRACE_SCOPE("FS_Read_Data");
@@ -105,29 +125,32 @@ size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index) {
             remainingFileBytes -= read;
         }
 
-        // State: Finishing file (padding)
-        if (remainingFileBytes == 0 && !sendHeader) {
-            // [TRACE] Measure Padding Logic
+        // 4. STATE: File Padding (512-byte alignment)
+        if (remainingFileBytes == 0 && !processingHeader) {
             TRACE_SCOPE("CPU_Padding_Logic");
 
             size_t paddingNeeded = 512 - (currentFile.size() % 512);
             if (paddingNeeded == 512) paddingNeeded = 0;
 
             if (paddingNeeded > 0) {
-                if(maxLen - bytesWritten < paddingNeeded){
+                size_t spaceInPacket = maxLen - bytesWritten;
+                
+                // Optimization: If we can't fit the padding, just return.
+                // Padding is small (max 511 bytes), so splitting it is rarely needed.
+                // Returning early here is acceptable as it happens only once per file.
+                if (spaceInPacket < paddingNeeded) {
                     return bytesWritten;
                 }
+                
                 memset(buffer + bytesWritten, 0, paddingNeeded);
                 bytesWritten += paddingNeeded;
             }
 
             currentFile.close();
-            currentFile = File();
+            currentFile = File(); // Reset for next loop
         }
     }
 
-    // [TRACE] Track buffer utilization efficiency
     TRACE_COUNTER("Buffer_Fill_Level", bytesWritten);
-
     return bytesWritten;
 }
