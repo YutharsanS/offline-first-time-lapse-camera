@@ -1,16 +1,20 @@
 ## System Level State Diagram
 
 ```mermaid
-stateDiagram-v2
+ stateDiagram-v2
     direction TB
+    state check_sntp <<choice>>
 
     [*] --> InitCamera
     InitCamera --> InitWiFi 
-    InitWiFi --> MountSD
+    InitWiFi --> InitSNTP
+    InitSNTP --> check_sntp
+    check_sntp --> MountSD : Synced
+    check_sntp --> MountSD : Not Synced (Default time)
     MountSD --> InitLittleFS
     
     note right of InitWiFi
-        Re-connects if lost
+        Re-connects if lost (Blocking)
     end note
 
     InitLittleFS --> SystemRunning : Initialization Complete
@@ -107,10 +111,16 @@ sequenceDiagram
     
     User->>Browser: Clicks "Start Processing"
     Browser->>ESP32: GET /api/download-all
+
+    ESP32 ->> SD Card: Open "/spool"
+    SD Card ->> SD Card: Rename "/spool" to "/staging"
+    Note right of SD Card: Non Atomic Operation 
+    SD Card ->> SD Card: Create "/spool"
+    SD Card ->> ESP32: Return stage status
+
     activate ESP32
-    
     Note right of ESP32: Checks isStreaming Lock
-    ESP32->>SD Card: Open "/" (Root)
+    ESP32->>SD Card: Open "/staging" 
     
     loop Data Transmission
         ESP32->>SD Card: Read Block
@@ -132,13 +142,14 @@ sequenceDiagram
 
     User ->> Browser: Clicks "Delete"
     Browser ->> ESP32: POST /api/cleanup
-    ESP32 ->> SD Card: Open "/" (Root)
+    ESP32 ->> SD Card: Open "/staging" 
     loop Image Deletion
         ESP32 ->> SD Card: Open Next File
-        SD Card ->> SD Card: Delete if valid
+        SD Card ->> SD Card: Delete if valid (files)
+        SD Card ->> SD Card: Delete if valid (directory)
     end
 
-    ESP32 -->> Browser: Response Deleted file count
+    ESP32 -->> Browser :
 
     Browser ->> User: Show Feedback
 ```
