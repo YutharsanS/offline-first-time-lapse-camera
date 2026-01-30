@@ -120,7 +120,7 @@ sequenceDiagram
 
     activate ESP32
     Note right of ESP32: Checks isStreaming Lock
-    ESP32->>SD Card: Open "/stage" 
+    ESP32->>SD Card: Open "/staging" 
     
     loop Data Transmission
         ESP32->>SD Card: Read Block
