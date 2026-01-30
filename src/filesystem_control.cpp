@@ -33,7 +33,7 @@ static const char* TAG = "FILE_SYSTEM";
 
 void initMicroSDCard() {
   ESP_LOGI(TAG, "Mounting MicroSD card.....\n");
-  if (!SD_MMC.begin()){
+  if (!SD_MMC.begin("/sdcard", true, false, 20000000)){
     ESP_LOGE(TAG, "MicroSD card mounted failed\n");
     return;
   }

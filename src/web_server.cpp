@@ -49,9 +49,9 @@ void handleDownload(AsyncWebServerRequest *request) {
   TRACE_SCOPE("TAR_DOWNLOAD");
 
   // Disable Nagel's algorithm
-  // if(request->client()) {
-  //   request->client()->setNoDelay(true);
-  // }
+  if(request->client()) {
+    request->client()->setNoDelay(true);
+  }
 
   // Data preparation : Staging
   if (!SD_MMC.exists(Path::ROOT_STAGE)) {

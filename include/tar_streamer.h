@@ -35,5 +35,8 @@ public:
 
 size_t tarChunkCallback(uint8_t *buffer, size_t maxLen, size_t index);
 
+void stopTarStream();
+
+void producerTask(void *pvParameters);
 
 #endif
