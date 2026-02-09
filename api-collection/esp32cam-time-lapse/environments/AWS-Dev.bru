@@ -1,3 +1,8 @@
+vars {
+  AWS_BUCKET: esp32cam-test
+  AWS_REGION: ap-south-1
+  s3_base_url: https://{{AWS_BUCKET}}.s3.{{AWS_REGION}}.amazonaws.com
+}
 vars:secret [
   AWS_ACCESS_KEY,
   AWS_SECRET_KEY
