@@ -75,37 +75,7 @@ void handleDownload(AsyncWebServerRequest *request) {
  * @warning cleanup implementation is not reliable, needs more work
 */
 void handleCleanup(AsyncWebServerRequest *request) {
-  // // security check - header check
-  // if (!request->hasHeader("X-Batch-ID")) {
-  //   request->send(400, "text/plain", "Missing Batch ID");
-  //   ESP_LOGW(TAG, "Batch ID not found in the request");
-  //   return ;
-  // }
-
-  // String clientBatchID = request->getHeader("X-Batch-ID")->value();
-
-  // // security check - batchID check
-  // if (clientBatchID.toInt() == currentBatchID) {
-  //   int count = 0;
-  //   File root = SD_MMC.open("/");
-  //   File file = root.openNextFile();
-
-  //   while (file) {
-  //     if(!file.isDirectory()){
-  //       String path = String("/") + file.name();
-  //       // TODO: File deletion, for now, deletes everything
-  //       SD_MMC.remove(path);
-  //       count++;
-  //     }
-
-  //     file = root.openNextFile();
-  //   }
-  //   request->send(200, "text/plain", "Deleted " + String(count) + " files");
-  // } else {
-  //   request->send(409, "text/plain", "Batch ID Mismatch - cleanup aborted");
-  // }
-
-
+  
   if(SD_MMC.exists(Path::ROOT_STAGE)) {
     deleteStagingDirectory();
     request->send(200, "text/plain", "Cleanup Suceess");
