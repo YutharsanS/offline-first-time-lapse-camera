@@ -10,8 +10,8 @@
  * 
  */
 
-char* getPresignedUrl(char* object_name, char* bucket_name);
+char* getPresignedUrl(const char* object_name, const char* bucket_name);
 
-void uploadPhoto(char* uri, char* file_path);
+bool uploadPhotoToS3(char* uri, uint8_t* buffer, size_t image_size);
 
 #endif
