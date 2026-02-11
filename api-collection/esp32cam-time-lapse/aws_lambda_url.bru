@@ -10,10 +10,14 @@ get {
   auth: none
 }
 
+headers {
+  x-api-key: {{AWS_LAMBDA_SECRET_KEY}}
+}
+
 body:json {
   {
-    "bucket_name": "esp32cam-test",
-    "object_name": "test.txt",
+    "bucket_name": "esp32cam-test-01012003",
+    "object_name": "test.jpg",
     "expiration": "300"
   }
 }
