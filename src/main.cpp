@@ -74,7 +74,8 @@ void loop() {
   unsigned long timestamp = millis();
 
 
-  String photoPath = Path::ROOT_SPOOL + String("/") + String(getNewFileName().c_str()) + ".jpg";
+  // String photoPath = Path::ROOT_SPOOL + String("/") + String(getNewFileName().c_str()) + ".jpg";
+  String photoPath = String(getNewFileName().c_str()) + ".jpg";
   ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
   takeNewPhoto(photoPath);
 

@@ -1,23 +1,23 @@
 #include <HTTPClient.h>
-#include <cJSON.h>
+#include <ArduinoJson.h>
 
 #include "app_constants.h"
 
 // logging
 #include <esp_log.h>
 
-static char urlBuffer[512]; 
+static char urlBuffer[2048]; 
 
 static const char* TAG = "CLOUD";
 
-char* getPresignedUrl(char* object_name, char* bucket_name) {
+char* getPresignedUrl(const char* object_name, const char* bucket_name) {
     ESP_LOGI(TAG, "Getting presigned URL");
 
     HTTPClient http;
 
     if(!http.begin(Cloud::API_ENDPOINT)){
         ESP_LOGE(TAG, "Failed to connect to API endpoint");
-        return "";
+        return NULL;
     }
 
     // Headers
@@ -25,26 +25,71 @@ char* getPresignedUrl(char* object_name, char* bucket_name) {
     http.addHeader("x-api-key", LAMBDA_SECRET);
 
     // Retrive the json body
-    cJSON *json = cJSON_CreateObject();
+    JsonDocument doc;
 
-    cJSON_AddStringToObject(json, "bucket_name", bucket_name);
-    cJSON_AddStringToObject(json, "object_name", object_name);
-    cJSON_AddStringToObject(json, "expiration", "300"); 
+    doc["bucket_name"] = bucket_name;
+    doc["object_name"] = object_name;
+    doc["expiration"] = "300";
 
-    char* postData = cJSON_PrintUnformatted(json);
+    // String Serialization
+    String jsonString;
+    serializeJson(doc, jsonString);
 
     // POST request
-
-    http.POST(postData);
+    int httpResponseCode = http.POST(jsonString);
+    ESP_LOGD(TAG, "Response code: %d", httpResponseCode);
     
-    String payload = http.getString();
-    strncpy(urlBuffer, payload.c_str(), sizeof(urlBuffer) - 1);
-    urlBuffer[sizeof(urlBuffer) - 1] = '\0';
+    if (httpResponseCode == 200) {
+        String payload = http.getString();
+
+        strncpy(urlBuffer, payload.c_str(), sizeof(urlBuffer) - 1);
+        urlBuffer[sizeof(urlBuffer) - 1] = '\0';
+    } else {
+        ESP_LOGE(TAG, "Error on sending POST: %s", http.errorToString(httpResponseCode).c_str());
+        urlBuffer[0] = '\0';
+    }
 
     // cleanup
-    free(postData);
     http.end();
-    cJSON_Delete(json);
 
+    ESP_LOGD(TAG, "URI: %s", urlBuffer);
     return urlBuffer;
+}
+
+bool uploadPhotoToS3(char* uri, uint8_t* imageBuffer, size_t image_size) {
+    ESP_LOGI(TAG, "Starting image upload...");
+
+    ESP_LOGD(TAG, "Image size: %d", image_size);
+
+    // http client
+    HTTPClient http;
+
+    if(!http.begin(uri)) {
+        ESP_LOGE(TAG, "Failed to connect presigned url");
+        return false;
+    }
+
+    http.addHeader("Content-Type", "image/jpeg");
+    http.addHeader("Content-Length", String(image_size));
+
+    // upload
+    int httpResponseCode = http.PUT(imageBuffer, image_size);
+    ESP_LOGD(TAG, "Response code: %d", httpResponseCode);
+
+    bool success = false;
+    if (httpResponseCode == 200) {
+        ESP_LOGI(TAG, "File uploaded successfully");
+        success = true;
+    } else {
+        ESP_LOGE(TAG, "S3 upload failed, Error: %s", http.errorToString(httpResponseCode).c_str());
+        // response body
+        String response_body = http.getString();
+        ESP_LOGE(TAG, "AWS response: %s", response_body.c_str());
+    }
+
+    // cleanup
+    http.end();
+
+    ESP_LOGD(TAG, "URI: %d", success);
+    return success;
 }
