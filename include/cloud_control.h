@@ -21,7 +21,7 @@
  * @param bucket_name The name of the S3 bucket where the object will be stored
  * @return char* Pointer to the presigned URL string on success, NULL on failure
  * 
- * @note The default expiratin time is 5 mins, hardcoded into the function
+ * @note The default expiration time is 5 mins, hardcoded into the function
  * @warning Ensure both parameters are valid null-terminated constant character arrays
  */
 char* getPresignedUrl(const char* object_name, const char* bucket_name);
