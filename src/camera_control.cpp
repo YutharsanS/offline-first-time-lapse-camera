@@ -11,6 +11,7 @@
 #include <camera_pins.h>
 #include <camera_quality_adjustments.h>
 #include "cloud_control.h"
+#include "app_constants.h"
 
 
 // camera libraries
@@ -126,15 +127,18 @@ void takeNewPhoto(String path) {
     uploadPhotoToS3(url, fb->buf, fb->len);
   } else {
     ESP_LOGD(TAG, "No URL, fallback to SD card");
+
+    String photoPath = Path::ROOT_SPOOL + String("/") + path;
+
     // Save picture to microSD card
     fs::FS &fs = SD_MMC; // create file system abstraction
-    File file = fs.open(path.c_str(), FILE_WRITE); // c style character array for underlying C code 
+    File file = fs.open(photoPath.c_str(), FILE_WRITE); // c style character array for underlying C code 
     if (!file) {
       Serial.println("Failed to open file in write mode");
     }
     else {
       file.write(fb->buf, fb->len); // payload, payload length
-      ESP_LOGD(TAG, "Saved file to path: %s\n", path.c_str());
+      ESP_LOGD(TAG, "Saved file to path: %s\n", photoPath.c_str());
     }
 
     // cleanup
