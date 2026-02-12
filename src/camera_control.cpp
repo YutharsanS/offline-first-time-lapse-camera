@@ -12,6 +12,7 @@
 #include <camera_quality_adjustments.h>
 #include "cloud_control.h"
 #include "app_constants.h"
+#include "utils.h"
 
 
 // camera libraries
@@ -116,6 +117,7 @@ void takeNewPhoto(String path) {
   try {
     // get presigned URL
     url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
+    ESP_LOGI(TAG, "URI: %s", SAFE_STR(url));
   } catch(...) {
     ESP_LOGE(TAG, "Failed to get presigned URL, fall back to SD card");
     url = NULL;
