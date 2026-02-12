@@ -56,3 +56,16 @@ namespace Time {
 
     constexpr const unsigned long SNTP_TIMEOUT = 30000; // ms
 }
+
+namespace Cloud {
+    /**
+     * @brief   Cloud service configurations
+     * @details API endpoints and authentication tokens for cloud services
+     */
+
+    /**
+     * @brief AWS lambda function endpoint to get presigned url for file upload(single)
+     * 
+     */
+    constexpr const char* API_ENDPOINT = "https://rhgfpgd76g3shkebufqp3owxre0dzqxh.lambda-url.ap-south-1.on.aws/";
+}

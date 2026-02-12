@@ -10,6 +10,9 @@
 #include <camera_control.h>
 #include <camera_pins.h>
 #include <camera_quality_adjustments.h>
+#include "cloud_control.h"
+#include "app_constants.h"
+#include "utils.h"
 
 
 // camera libraries
@@ -109,19 +112,34 @@ void takeNewPhoto(String path) {
     return; 
   }
 
-  // Save picture to microSD card
-  fs::FS &fs = SD_MMC; // create file system abstraction
-  File file = fs.open(path.c_str(), FILE_WRITE); // c style character array for underlying C code 
-  if (!file) {
-    Serial.println("Failed to open file in write mode");
-  }
-  else {
-    file.write(fb->buf, fb->len); // payload, payload length
-    ESP_LOGD(TAG, "Saved file to path: %s\n", path.c_str());
-  }
+  char* url = NULL;
 
-  // cleanup
-  file.close();
+  // get presigned URL (returns NULL on failure)
+  url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
+  
+  // Persistent storage either cloud or SD card
+  if (url) {
+    ESP_LOGD(TAG, "Uploading photo to URL: %s", SAFE_STR(url));
+    uploadPhotoToS3(url, fb->buf, fb->len);
+  } else {
+    ESP_LOGD(TAG, "No URL, fallback to SD card");
+
+    String photoPath = Path::ROOT_SPOOL + String("/") + path;
+
+    // Save picture to microSD card
+    fs::FS &fs = SD_MMC; // create file system abstraction
+    File file = fs.open(photoPath.c_str(), FILE_WRITE); // c style character array for underlying C code 
+    if (!file) {
+      Serial.println("Failed to open file in write mode");
+    }
+    else {
+      file.write(fb->buf, fb->len); // payload, payload length
+      ESP_LOGD(TAG, "Saved file to path: %s\n", photoPath.c_str());
+    }
+
+    // cleanup
+    file.close();
+  }
 
   // return the frambe buffer back to the driver for reuse
   esp_camera_fb_return(fb);

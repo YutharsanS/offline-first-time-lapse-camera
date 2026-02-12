@@ -1,0 +1,24 @@
+meta {
+  name: aws_s3_put
+  type: http
+  seq: 1
+}
+
+put {
+  url: {{s3_base_url}}/test.txt
+  body: text
+  auth: awsv4
+}
+
+auth:awsv4 {
+  accessKeyId: {{AWS_ACCESS_KEY}}
+  secretAccessKey: {{AWS_SECRET_KEY}}
+  sessionToken: 
+  service: s3
+  region: {{AWS_REGION}}
+  profileName: 
+}
+
+body:text {
+  This is test!
+}

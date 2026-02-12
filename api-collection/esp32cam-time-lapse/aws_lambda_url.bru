@@ -1,0 +1,23 @@
+meta {
+  name: aws_lambda_url
+  type: http
+  seq: 1
+}
+
+get {
+  url: https://rhgfpgd76g3shkebufqp3owxre0dzqxh.lambda-url.ap-south-1.on.aws/
+  body: json
+  auth: none
+}
+
+headers {
+  x-api-key: {{AWS_LAMBDA_SECRET_KEY}}
+}
+
+body:json {
+  {
+    "bucket_name": "esp32cam-test-01012003",
+    "object_name": "test.jpg",
+    "expiration": "300"
+  }
+}

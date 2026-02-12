@@ -12,3 +12,5 @@ docs/latex/
 
 *.wasm
 *.onnx
+
+.env
