@@ -39,7 +39,10 @@ char* getPresignedUrl(const char* object_name, const char* bucket_name) {
     int httpResponseCode = http.POST(jsonString);
     ESP_LOGD(TAG, "Response code: %d", httpResponseCode);
     
+    // Track the sucesss of the request
+    bool success = false;
     if (httpResponseCode == 200) {
+        success = true;
         String payload = http.getString();
 
         strncpy(urlBuffer, payload.c_str(), sizeof(urlBuffer) - 1);
@@ -51,6 +54,11 @@ char* getPresignedUrl(const char* object_name, const char* bucket_name) {
 
     // cleanup
     http.end();
+
+    // detect request failure
+    if (!success) { 
+        return NULL;
+    }
 
     ESP_LOGD(TAG, "URI: %s", urlBuffer);
     return urlBuffer;
@@ -90,6 +98,6 @@ bool uploadPhotoToS3(char* uri, uint8_t* imageBuffer, size_t image_size) {
     // cleanup
     http.end();
 
-    ESP_LOGD(TAG, "URI: %d", success);
     return success;
 }
+
