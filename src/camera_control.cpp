@@ -117,7 +117,6 @@ void takeNewPhoto(String path) {
   try {
     // get presigned URL
     url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
-    ESP_LOGI(TAG, "URI: %s", SAFE_STR(url));
   } catch(...) {
     ESP_LOGE(TAG, "Failed to get presigned URL, fall back to SD card");
     url = NULL;
@@ -125,7 +124,7 @@ void takeNewPhoto(String path) {
   
   // Persistent storage either clould or SD card
   if (url) {
-    ESP_LOGD(TAG, "Uploading photo to URL: %s", url);
+    ESP_LOGD(TAG, "Uploading photo to URL: %s", SAFE_STR(url));
     uploadPhotoToS3(url, fb->buf, fb->len);
   } else {
     ESP_LOGD(TAG, "No URL, fallback to SD card");

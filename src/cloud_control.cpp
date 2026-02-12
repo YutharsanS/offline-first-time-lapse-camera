@@ -10,6 +10,15 @@ static char urlBuffer[2048];
 
 static const char* TAG = "CLOUD";
 
+/**
+ * @brief Get the Presigned Url object
+ * 
+ * @details
+ * 1. Device authentication is done through a mutual secret key visible to devices and the AWS lambda server,
+ *  and baked into the firmware during the compilation.
+ * 2. Static variable is used for URL to prevent automatic destruction of stack variables(stored in .Data segment)
+ * 
+ */
 char* getPresignedUrl(const char* object_name, const char* bucket_name) {
     ESP_LOGI(TAG, "Getting presigned URL");
 
@@ -63,7 +72,14 @@ char* getPresignedUrl(const char* object_name, const char* bucket_name) {
     ESP_LOGD(TAG, "URI: %s", urlBuffer);
     return urlBuffer;
 }
-
+/**
+ * @brief uploads image to AWS s3 bucket
+ * 
+ * @details
+ * The URL received from getPresignedUrl() function has already signed to handle
+ * 1. PUT request
+ * 2. image/jpeg Content-Type
+ */
 bool uploadPhotoToS3(char* uri, uint8_t* imageBuffer, size_t image_size) {
     ESP_LOGI(TAG, "Starting image upload...");
 
