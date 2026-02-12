@@ -78,7 +78,7 @@ void handleCleanup(AsyncWebServerRequest *request) {
   
   if(SD_MMC.exists(Path::ROOT_STAGE)) {
     deleteStagingDirectory();
-    request->send(200, "text/plain", "Cleanup Suceess");
+    request->send(200, "text/plain", "Cleanup Success");
   } else {
     request->send(409, "text/plain", "Nothing to clean");
   }
