@@ -117,7 +117,7 @@ void takeNewPhoto(String path) {
   // get presigned URL (returns NULL on failure)
   url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
   
-  // Persistent storage either clould or SD card
+  // Persistent storage either cloud or SD card
   if (url) {
     ESP_LOGD(TAG, "Uploading photo to URL: %s", SAFE_STR(url));
     uploadPhotoToS3(url, fb->buf, fb->len);
