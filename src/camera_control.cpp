@@ -114,13 +114,8 @@ void takeNewPhoto(String path) {
 
   char* url = NULL;
 
-  try {
-    // get presigned URL
-    url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
-  } catch(...) {
-    ESP_LOGE(TAG, "Failed to get presigned URL, fall back to SD card");
-    url = NULL;
-  }
+  // get presigned URL (returns NULL on failure)
+  url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
   
   // Persistent storage either clould or SD card
   if (url) {
