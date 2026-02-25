@@ -14,3 +14,4 @@ docs/latex/
 *.onnx
 
 .env
+.venv 
