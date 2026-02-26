@@ -13,6 +13,7 @@
 #include "cloud_control.h"
 #include "app_constants.h"
 #include "utils.h"
+#include "config.h"
 
 
 // camera libraries
@@ -115,7 +116,8 @@ void takeNewPhoto(String path) {
   char* url = NULL;
 
   // get presigned URL (returns NULL on failure)
-  url = getPresignedUrl(path.c_str(), "esp32cam-test-01012003");
+  String awsPath = String(Device::currentTroughName.c_str()) + "/" + path;
+  url = getPresignedUrl(awsPath.c_str(), "iotea-01012003");
   
   // Persistent storage either cloud or SD card
   if (url) {

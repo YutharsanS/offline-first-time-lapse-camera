@@ -24,6 +24,7 @@
 #include <filesystem_control.h>
 #include <web_server.h>
 #include <time_sync.h>
+#include "config.h"
 
 // logger
 static const char* TAG = "MAIN";
@@ -35,6 +36,8 @@ static const char* TAG = "MAIN";
 unsigned int pictureCount = 0;
 // Define delay time
 unsigned int delayTime = 10000;
+
+std::string Device::currentTroughName = "Default";
 
 #ifndef PIO_UNIT_TESTING 
 

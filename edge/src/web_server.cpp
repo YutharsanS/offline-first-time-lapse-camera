@@ -4,7 +4,6 @@
  * @date    2026-01-14
  * @brief   Implementation of Async Webserver logic
  *
- * @copyright Copyright (c) 2025
  */
 
 #include <web_server.h>
@@ -14,6 +13,7 @@
 #include <SD_MMC.h>
 #include <filesystem_control.h>
 #include <app_constants.h>
+#include "config.h"
 
 const static char* TAG = "WEB_SERVER";
 
@@ -31,18 +31,19 @@ void initAsyncWebServer() {
   // route http stream
   server.on("/api/download-all", HTTP_GET, handleDownload);
 
-  // cleanup route
+  // route cleanup
   server.on("/api/cleanup", HTTP_POST, handleCleanup);
+
+  // route send through name
+  server.on("/api/config-get", HTTP_GET, sendConfig);
+
+  // route receive through name
+  server.on("/api/config-push", HTTP_POST, receiveConfig);
 
   server.begin();
 }
 
-/**
- * @brief Callback executed for a GET request to the endpoint /api/download-all
- * @param[in] request Pointer to AsyncWebServerRequest object handling the connection
- * @warning currentBatchID is not thread safe, can be overidden by concurrent operations
- * @see tarChunckCallBack 
-*/
+
 void handleDownload(AsyncWebServerRequest *request) {
 
   // Data preparation : Staging
@@ -69,11 +70,7 @@ void handleDownload(AsyncWebServerRequest *request) {
   request->send(response);
 }
 
-/**
- * @brief Callback executed for a GET request to the endpoint /api/cleanup
- * @param[in] request Pointer to AsyncWebServerRequest object handling the connection
- * @warning cleanup implementation is not reliable, needs more work
-*/
+
 void handleCleanup(AsyncWebServerRequest *request) {
   
   if(SD_MMC.exists(Path::ROOT_STAGE)) {
@@ -83,4 +80,22 @@ void handleCleanup(AsyncWebServerRequest *request) {
     request->send(409, "text/plain", "Nothing to clean");
   }
 
+}
+
+void sendConfig(AsyncWebServerRequest *request) {
+  if(request) {
+    request->send(200, "text/plain", Device::currentTroughName.c_str());
+  } else {
+    request->send(400, "text/plain", "No request received");
+  }
+}
+
+void receiveConfig(AsyncWebServerRequest *request) { 
+  if(request->hasParam("trough_name", true)) {
+    Device::currentTroughName = request->getParam("trough_name", true)->value().c_str();
+    ESP_LOGI(TAG, "Trough Name is set to %s", Device::currentTroughName.c_str());
+    request->send(200, "text/plain", "configuartions updated successfully");
+  } else {
+    request->send(400, "text/plain", "Missing parameter");
+  }
 }
