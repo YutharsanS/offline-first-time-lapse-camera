@@ -20,6 +20,10 @@ void setup()
 
   display_message("WiFi Connected!");
 
+  // Just adding some init values. 
+  // Will not be displayed. Will be replaced by any new json received by mqtt
+  innit_custom_display_object_properties();
+
   // Setup MQTT
   client.setServer(MQTT_BROKER, MQTT_PORT);
   client.setCallback(callback);

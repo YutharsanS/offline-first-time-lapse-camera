@@ -29,11 +29,26 @@ void callback(char *topic, byte *payload, unsigned int length)
 {
   String temp = "";
 
+  oled_custom.clear_properties();
+
   // Convert payload bytes to a readable string
   for (int i = 0; i < length; i++)
   {
     temp += (char)payload[i];
   }
-  display_value_text("Withering", temp);
-}
 
+  DeserializationError error = deserializeJson(doc, temp);
+
+  if (error)
+  {
+    Serial.print("DeserializeJson() failed: ");
+    Serial.println(error.c_str());
+    return;
+  }
+
+  oled_custom.update_property("compartment_id", doc["compartment_id"].as<String>());
+  oled_custom.update_property("status", doc["status"].as<String>());
+  oled_custom.update_property("confidence", doc["confidence"].as<String>());
+
+  oled_custom.display_properties();
+}
