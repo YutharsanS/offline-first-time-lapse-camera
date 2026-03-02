@@ -1,51 +1,18 @@
-import { useState } from "react";
-
-const mockDevices = [
-  {
-    id: "TROUGH-01",
-    location: "Factory A - Line 1",
-    moisture: 58,
-    temperature: 1.2,
-    status: "READY",
-    images: Array.from({ length: 12 }, (_, i) => 
-      `https://picsum.photos/200?random=${i + 1}`
-    ),
-  },
-  {
-    id: "TROUGH-02",
-    location: "Factory A - Line 2",
-    moisture: 66,
-    temperature: 0.9,
-    status: "NOT_WITHERED",
-    images: Array.from({ length: 12 }, (_, i) => 
-      `https://picsum.photos/200?random=${i + 20}`
-    ),
-  },
-  {
-    id: "TROUGH-03",
-    location: "Factory B - Line 1",
-    moisture: 52,
-    temperature: 1.8,
-    status: "OVER_WITHERED",
-    images: Array.from({ length: 12 }, (_, i) => 
-      `https://picsum.photos/200?random=${i + 40}`
-    ),
-  },
-];
+import { useEffect, useState } from "react";
 
 function StatusBadge({ status }) {
   const styles = {
     READY: "bg-green-100 text-green-700",
     NOT_WITHERED: "bg-blue-100 text-blue-700",
-    TURN_OVER: "bg-yellow-100 text-yellow-700",
+    // TURN_OVER: "bg-yellow-100 text-yellow-700",
     OVER_WITHERED: "bg-red-100 text-red-700",
   };
 
   const labels = {
-    READY: "Fully Withered",
-    NOT_WITHERED: "Not Withered",
-    TURN_OVER: "Ready to Turn Over",
-    OVER_WITHERED: "Over Withered ⚠",
+    READY: "Optimal",
+    NOT_WITHERED: "Under-withered",
+    // TURN_OVER: "Ready to Turn Over",
+    OVER_WITHERED: "Over-withered",
   };
 
   return (
@@ -70,8 +37,8 @@ function DeviceCard({ device, onSelect }) {
 
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm">
         <div>
-          <p className="text-gray-500">Moisture</p>
-          <p className="font-bold text-gray-800">{device.moisture}%</p>
+          <p className="text-gray-500">Confidence</p>
+          <p className="font-bold text-gray-800">{device.confidence}%</p>
         </div>
         <div>
           <p className="text-gray-500">Temperature</p>
@@ -83,7 +50,48 @@ function DeviceCard({ device, onSelect }) {
 }
 
 export default function App() {
+  const [devices, setDevices] = useState([]);
   const [selectedDevice, setSelectedDevice] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    async function fetchDevices() {
+      try {
+        const response = await fetch(
+          "https://10356jiq8g.execute-api.ap-south-1.amazonaws.com/dev/IoTeaDevices"
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch devices");
+        }
+
+        const data = await response.json();
+
+        const formatted = data.map(item => ({
+          id: item.compartment_id,
+          confidence: item.confidence, 
+          temperature: 0, // placeholder
+          location: "Factory A", // placeholder
+          images: item.latest_image_key
+            ? [`https://your-bucket.s3.amazonaws.com/${item.latest_image_key}`]
+            : [],
+          status: item.status
+        }));
+
+        setDevices(formatted);
+      } catch (err) {
+        setError(err.message);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    fetchDevices();
+  }, []);
+
+  if (loading) return <p>Loading...</p>;
+  if (error) return <p>Error: {error}</p>;
 
   return (
     <div className="min-h-screen bg-gray-100 p-6">
@@ -93,7 +101,7 @@ export default function App() {
 
       {!selectedDevice ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {mockDevices.map((device) => (
+          {devices.map((device) => (
             <DeviceCard
               key={device.id}
               device={device}
@@ -124,9 +132,9 @@ export default function App() {
 
             <div className="mt-6 grid grid-cols-2 gap-6">
               <div>
-                <p className="text-gray-500">Moisture</p>
+                <p className="text-gray-500">Confidence</p>
                 <p className="text-2xl font-bold text-gray-800">
-                  {selectedDevice.moisture}%
+                  {selectedDevice.confidence}%
                 </p>
               </div>
 
@@ -143,7 +151,7 @@ export default function App() {
             </h3>
 
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              {selectedDevice.images.map((img, index) => (
+              {selectedDevice.images?.map((img, index) => (
                 <img
                   key={index}
                   src={img}
@@ -158,51 +166,5 @@ export default function App() {
     </div>
   );
 }
-
-
-// import { useEffect, useState } from "react";
-
-// function App() {
-//   const [devices, setDevices] = useState([]);
-//   const [loading, setLoading] = useState(true);
-//   const [error, setError] = useState(null);
-
-//   useEffect(() => {
-//     async function fetchDevices() {
-//       try {
-//         const response = await fetch(
-//           "https://your-api-gateway-url/devices"
-//         );
-
-//         if (!response.ok) {
-//           throw new Error("Failed to fetch devices");
-//         }
-
-//         const data = await response.json();
-//         setDevices(data);
-//       } catch (err) {
-//         setError(err.message);
-//       } finally {
-//         setLoading(false);
-//       }
-//     }
-
-//     fetchDevices();
-//   }, []);   // empty array [] means “run only on first render.
-
-
-//   if (loading) return <p>Loading...</p>;
-//   if (error) return <p>Error: {error}</p>;
-
-//   return (
-//     <div>
-//       {devices.map(device => (
-//         <div key={device.id}>
-//           {device.id} - {device.status}
-//         </div>
-//       ))}
-//     </div>
-//   );
-// }
 
 // Put await to load immediately
