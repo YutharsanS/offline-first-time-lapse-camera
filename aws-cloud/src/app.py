@@ -39,19 +39,21 @@ def handler(event, context):
         mock_status = random.choice(possible_states)
         mock_confidence = f"{random.randint(75, 99)}%"
 
+        # Generate mqtt topic
+        iot_topic = f"tea_factory/troughs/{compartment_id}/display"
+
         # 4. Update DynamoDB (Proves your Lambda IAM role has DynamoDB write access)
         table.put_item(
             Item={
                 'compartment_id': compartment_id,
                 'status': mock_status,
                 'confidence': mock_confidence,
-                'latest_image_key': object_key
+                'latest_image_key': object_key,
+                'mqtt_topic': iot_topic
             }
         )
         print(f"Successfully updated DynamoDB for {compartment_id} with status: {mock_status}")
 
-        # Generate mqtt topic
-        iot_topic = f"tea_factory/troughs/{compartment_id}/display"
 
         # mqtt payload 
         payload = {
