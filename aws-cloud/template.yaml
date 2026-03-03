@@ -1,0 +1,21 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: IoTea severless backend
+
+Resources:
+  TeaInferenceFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: IoTeaInference-Lambda
+      PackageType: Image
+      Timeout: 60       # ML inference takes longer
+      MemorySize: 2048  # Give it enough RAM to load the model
+      Policies:
+        - S3ReadPolicy:
+            BucketName: "iotea-01012003"
+        - DynamoDBCrudPolicy:
+            TableName: "IoTeaDevices"
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: ./src/
+      DockerTag: inference-v1
