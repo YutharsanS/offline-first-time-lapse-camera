@@ -49,11 +49,12 @@ public:
     void display_properties()
     {
         display.clearDisplay();
+        Serial.println("Displaying properties:");
         display.setTextSize(1);
-
         // Display up to 8 lines (64 pixels / 8 pixels per line)
         size_t maxItems = propertyDisplay.size() > 8 ? 8 : propertyDisplay.size();
 
+        Serial.print("Max items to display: ");
         for (size_t i = 0; i < maxItems; i++)
         {
             display.setCursor(0, i * 8);
@@ -64,6 +65,7 @@ public:
             display.println(propertyDisplay[i].second);
             display.println();
         }
+        Serial.println("Finished displaying properties.");
         display.display();
     }
 

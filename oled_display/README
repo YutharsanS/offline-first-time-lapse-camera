@@ -1,0 +1,140 @@
+# 📘 Tea Withering Display – AWS IoT Core ESP32 Client
+
+This project connects an **ESP32** to **AWS IoT Core** using secure MQTT over TLS and displays real-time withering status data on an **OLED screen**.
+
+It is designed for the **Tea Withering Assistant (AIoT system)** to receive processed decisions (e.g., *Fully Withered*, *Turn Over*, *Not Withered*, *Over Withered – Warning*) from lambda inferencing and display them at trough level.
+
+---
+
+## 🔐 AWS IoT Core Requirements
+
+This project **requires AWS IoT Core X.509 certificates**.
+
+You must create a **Thing** in AWS IoT Core and download:
+
+1. ✅ Amazon Root CA certificate
+2. ✅ Device certificate (.crt.pem)
+3. ✅ Private key (.private.key)
+
+You also need:
+
+* 📡 **IoT Endpoint address**
+* 📶 **WiFi SSID & Password**
+
+---
+
+## ☁️ AWS IoT Core Setup
+
+You can follow https://docs.aws.amazon.com/iot/latest/developerguide/device-advisor-setting-up.html for the setup.
+
+## 📂 Project Structure
+
+```
+/project-folder
+│
+├── include
+|   ├── config.h
+|   └── oled.h
+└── src
+    ├── data.cpp
+    ├── main.cpp
+    └── oled.cpp
+```
+
+---
+
+## ⚙️ File setup
+
+1. Include your Wi-Fi SSID and password with the AWS iot core endpoint address in `config.h`.
+2. Add your AWS certificates in `data.cpp`:
+
+  ```cpp
+  const char AWS_CERT_CA[] PROGMEM = R"EOF(
+  -----BEGIN CERTIFICATE-----
+  PASTE AMAZON ROOT CA HERE
+  -----END CERTIFICATE-----
+  )EOF";
+  ```
+
+⚠️ Important:
+
+* Keep the formatting EXACT.
+* Do not add spaces before BEGIN/END.
+* Use the full certificate text.
+
+---
+
+## 🔌 MQTT Topic Structure
+
+Your device subscribes to:
+
+```
+tea_factory/troughs/trough_alpha_01/display
+```
+
+This is dynamically created from:
+
+```cpp
+const char* device_name = "trough_alpha_01";
+```
+
+You can change this per device.
+
+---
+
+## 📡 Expected JSON Payload Format
+
+The device expects:
+
+```json
+{
+  "compartment_id": "T1",
+  "status": "Fully Withered",
+  "confidence": "94%"
+}
+```
+
+These values will be shown on the OLED.
+
+---
+
+## 🔄 How Connection Works
+
+1. ESP32 connects to WiFi
+2. Synchronizes time (NTP required for TLS validation)
+3. Loads certificates
+4. Connects securely to AWS IoT Core (port 8883)
+5. Subscribes to device-specific topic
+6. Displays received decision
+
+---
+
+## 🏭 Why AWS IoT Core Instead of Basic MQTT?
+
+Using AWS IoT Core provides:
+
+✅ Mutual TLS authentication
+✅ Secure device identity
+✅ Policy-based access control
+✅ Device management
+✅ Scalability for 100+ troughs
+✅ Easy integration with Lambda / AI / Analytics
+✅ Real-time monitoring dashboard
+
+Instead of:
+
+* Plain MQTT broker
+* Unsecured HTTPS polling
+* Local-only server
+
+This allows scaling your **Tea Withering AIoT Assistant** to factory-wide deployments.
+
+---
+
+# 🔒 Security Notes
+
+* Never upload `config.h` or `data.cpp` to public GitHub.
+* Keep private key secure.
+* Rotate certificates if compromised.
+
+

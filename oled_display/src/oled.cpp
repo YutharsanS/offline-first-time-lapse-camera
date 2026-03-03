@@ -27,7 +27,9 @@ void display_message(String text)
 
 void innit_custom_display_object_properties()
 {
+    Serial.println("Initializing OLED custom display properties...");
     oled_custom.add_property_item("compartment_id", "test");
     oled_custom.add_property_item("status", "test");
     oled_custom.add_property_item("confidence", "test");
+    Serial.println("OLED custom display properties initialized.");
 }
