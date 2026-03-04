@@ -2,17 +2,17 @@ import { use, useEffect, useState } from "react";
 
 function StatusBadge({ status }) {
   const styles = {
-    READY: "bg-green-100 text-green-700",
-    NOT_WITHERED: "bg-blue-100 text-blue-700",
-    TURN_OVER: "bg-yellow-100 text-yellow-700",
+    OPTIMAL: "bg-green-100 text-green-700",
+    UNDER_WITHERED: "bg-blue-100 text-blue-700",
+    FULLY_DRIED: "bg-yellow-100 text-yellow-700",
     OVER_WITHERED: "bg-red-100 text-red-700",
     UNDEFINED: "bg-gray-100 text-gray-500",
   };
 
   const labels = {
-    READY: "Optimal",
-    NOT_WITHERED: "Under-withered",
-    TURN_OVER: "Ready to Turn Over",
+    OPTIMAL: "Optimal",
+    UNDER_WITHERED: "Under-withered",
+    FULLY_DRIED: "Fully Dried",
     OVER_WITHERED: "Over-withered",
     UNDEFINED: "Undefined",
   };
