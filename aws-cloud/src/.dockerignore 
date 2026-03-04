@@ -1,0 +1,19 @@
+# .dockerignore
+
+# Ignore virtual environments
+.venv/
+venv/
+env/
+
+# Ignore Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Ignore local environment variables
+.env
+
+# Ignore Git
+.git/
+.gitignore
