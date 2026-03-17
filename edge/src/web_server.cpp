@@ -94,7 +94,7 @@ void receiveConfig(AsyncWebServerRequest *request) {
   if(request->hasParam("trough_name", true)) {
     Device::currentTroughName = request->getParam("trough_name", true)->value().c_str();
     ESP_LOGI(TAG, "Trough Name is set to %s", Device::currentTroughName.c_str());
-    request->send(200, "text/plain", "configuartions updated successfully");
+    request->send(200, "text/plain", Device::currentTroughName.c_str());
   } else {
     request->send(400, "text/plain", "Missing parameter");
   }

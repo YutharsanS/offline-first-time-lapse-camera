@@ -15,19 +15,19 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function fetchCurrentConfig() {
-      try {
-        const response = await fetch('/api/config-get');
-        if (response.ok) {
-          const currentName = await response.text();
-          // update UI
-          displayEl!.textContent = currentName || "Not Set";
-        } else {
-          displayEl!.textContent = "Error fetching data";
+        try {
+            const response = await fetch('/api/config-get');
+            if (response.ok) {
+                const currentName = await response.text();
+                // update UI
+                displayEl!.textContent = currentName || "Not Set";
+            } else {
+                displayEl!.textContent = "Error fetching data";
+            }
+        } catch (error) {
+            console.error("Failed to fetch current config:", error);
+            displayEl!.textContent = "Connection Error";
         }
-      } catch (error) {
-        console.error("Failed to fetch current config:", error);
-        displayEl!.textContent = "Connection Error";
-      }
     }
 
     // fetch current config
@@ -35,7 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     saveBtn.addEventListener('click', async () => {
         const troughName = troughInput.value.trim();
-        
+
         if (!troughName) {
             statusEl.textContent = "Please enter a valid name.";
             statusEl.className = "status error";
@@ -53,14 +53,20 @@ document.addEventListener('DOMContentLoaded', () => {
             });
 
             if (response.ok) {
-                statusEl.textContent = "Configuration saved successfully!";
-                statusEl.className = "status success";
+                const responseText = await response.text();
+                if(responseText === troughName){
+                    statusEl.textContent = "Configuration saved successfully!";
+                    statusEl.className = "status success";
 
-                // update the display for new value
-                displayEl!.textContent = troughName;
+                    // update the display for new value
+                    displayEl!.textContent = troughName;
+    
+                    // clear input after saving
+                    troughInput.value = ''; 
+                }else{
+                    throw new Error(`Invalid trough name "${responseText}" was saved`);
+                }
 
-                // clear input after saving
-                troughInput.value = ''; 
             } else {
                 throw new Error(`Server returned ${response.status}`);
             }
