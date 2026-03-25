@@ -145,7 +145,8 @@ void setup() {
     Serial.println("\n\n--- STARTING TESTS NOW ---\n"); 
     UNITY_BEGIN();
 
-    if (!SD_MMC.begin()) {
+    SD_MMC.setPins(39, 38, 40);
+    if (!SD_MMC.begin("/sdcard", true)) {
         ESP_LOGE(TAG, "SD Card Mounting Failed.");
         sd_mounted = false;
         UNITY_END();

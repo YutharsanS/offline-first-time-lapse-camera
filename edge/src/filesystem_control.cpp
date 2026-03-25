@@ -30,10 +30,14 @@
 #include <esp_log.h>
 static const char* TAG = "FILE_SYSTEM";
 
+#include "config.h"
+
 
 void initMicroSDCard() {
   ESP_LOGI(TAG, "Mounting MicroSD card.....\n");
-  if (!SD_MMC.begin()){
+  // account for dynamic pin matrix
+  SD_MMC.setPins(39, 38, 40);
+  if (!SD_MMC.begin("/sdcard", true)){ // 1 bit mode for s3 chips to avoid pin conflict
     ESP_LOGE(TAG, "MicroSD card mounted failed\n");
     return;
   }
@@ -118,4 +122,66 @@ std::string getNewFileName() {
   std::strftime(buffer, sizeof(buffer), "%Y-%m-%dT%H-%M-%S", local_time);
 
   return std::string(buffer); // returns a copy
+}
+
+/**
+ * @brief Set the Device device id
+ * 
+ * @param device_id Device id assign by external
+ * @return std::string 
+ */
+std::string setDeviceId(std::string device_id){
+  const int ID_LENDGTH = 25;
+
+  // Validate device_id
+  if(device_id.empty() || device_id.size() > ID_LENDGTH){
+    device_id = "Default";
+  }
+
+  // Writing the new device id to the file system
+  File file = LittleFS.open(Path::ROOT_CONFIG, "w");
+
+  if(!file){
+    return "Error!";
+  }
+
+  file.print(device_id.c_str());
+  file.close();
+
+  // Fetching device id from the file system
+  file = LittleFS.open(Path::ROOT_CONFIG,"r");
+  if(!file){
+    return "Error!";
+  }
+  String temp = file.readString(); // Arduino string
+  temp.trim();
+  std::string stored_id = temp.c_str();  file.close();
+  return stored_id;
+}
+
+/**
+ * @brief Get the device id
+ * 
+ * @return std::string device id available or Empty for empty
+ */
+bool getDeviceId(){
+  if(!LittleFS.exists(Path::ROOT_CONFIG)){
+    // If the file location is empty
+    Device::currentTroughName = "Default";
+    return false;
+  }else{
+    File file = LittleFS.open(Path::ROOT_CONFIG, "r");
+    if(!file){
+      // If the file is unreadable
+      Device::currentTroughName = "Default";
+      return false;
+    }
+
+    String temp = file.readString();
+    file.close();
+
+    temp.trim();
+    Device::currentTroughName = temp.c_str();
+    return true;
+  }
 }

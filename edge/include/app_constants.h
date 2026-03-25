@@ -33,6 +33,12 @@ namespace Path {
      * @details Files in this directory are intended for the transmission queue.
      */
     constexpr const char* ROOT_SPOOL = "/spool";
+
+    /**
+     * @brief Directory for configuring the setup information.
+     * @details Files here stores the device id for the device.
+     */
+    constexpr const char* ROOT_CONFIG = "/config";
 }
 
 /**

@@ -35,7 +35,7 @@ static const char* TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 10000;
+unsigned int delayTime = 60000;
 
 std::string Device::currentTroughName = "Default";
 

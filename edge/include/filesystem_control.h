@@ -45,6 +45,19 @@ void deleteStagingDirectory();
 */
 std::string getNewFileName();
 
+/**
+ * @brief Set device id for the device
+ * @note if device id is empty or more than 25 character name 'Default' will be given.
+ */
+std::string setDeviceId(std::string device_id);
+
+/**
+ * @brief Get the device id and asign it to Device::currentTroughName
+ * 
+ * @return true When there is a redable device id at that location
+ * @return false When the location is empty and unreadable
+ */
+bool getDeviceId();
 
 /** @} */
 #endif

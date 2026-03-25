@@ -13,7 +13,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/api': {
-        target: '192.168.1.61', 
+        target: 'http://esp32cam.local', 
         changeOrigin: true,
       }
     }
