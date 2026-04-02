@@ -1,37 +1,53 @@
 import json
-import boto3
+import os
+import time
+
+import albumentations as A
+
+# Import Greengrass IPC SDK
+import awsiot.greengrasscoreipc
 import cv2
 import numpy as np
 import torch
-import albumentations as A
 from albumentations.pytorch import ToTensorV2
+from awsiot.greengrasscoreipc.model import (
+    JsonMessage,
+    PublishMessage,
+    PublishToTopicRequest,
+)
 
 from model.model import create_model
 
-# --- 1. GLOBAL INITIALIZATION ---  
-DEVICE = 'cpu'
-WEIGHTS_PATH = '/var/task/weights/best_model.pth' # Docker path
-# WEIGHTS_PATH = 'weights/best_model.pth' # Uncomment for local python testing
+# --- 1. GLOBAL INITIALIZATION ---
+DEVICE = "cpu"
+# WEIGHTS_PATH = "/var/task/weights/best_model.pth"  # Docker path
+WEIGHTS_PATH = "weights/best_model.pth"  # Uncomment for local python testing
 
-CLASS_NAMES = ['1-2 Days (T1)', '3-4 Days (T2 - Ideal)', '5-7 Days (T3)', '7+ Days (T4)']
+CLASS_NAMES = [
+    "1-2 Days (T1)",
+    "3-4 Days (T2 - Ideal)",
+    "5-7 Days (T3)",
+    "7+ Days (T4)",
+]
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
-model = create_model(model_name='efficientnet_b0', num_classes=4, pretrained=False)
+print("Loading ML Model...")
+model = create_model(model_name="efficientnet_b0", num_classes=4, pretrained=False)
 model.load_state_dict(torch.load(WEIGHTS_PATH, map_location=DEVICE))
 model.eval()
 
-transform = A.Compose([A.Resize(300, 300), A.Normalize(mean=MEAN, std=STD), ToTensorV2()])
+transform = A.Compose(
+    [A.Resize(300, 300), A.Normalize(mean=MEAN, std=STD), ToTensorV2()]
+)
 
-s3 = boto3.client('s3')
-dynamodb = boto3.resource('dynamodb')
-table = dynamodb.Table('IoTeaDevices') # Ensure this matches your DynamoDB table name
+# Connect to the local Greengrass IPC broker
+try:
+    ipc_client = awsiot.greengrasscoreipc.connect()
+    print("successfully connected to Greengrass IPC")
+except Exception as e:
+    print(f"Failed to connect to IPC: {e}")
+    exit(1)
 
-IOT_ENDPOINT = "https://axd7k647rbmbo-ats.iot.ap-south-1.amazonaws.com"
-# initialize IoT data client
-iot_client = boto3.client(
-    'iot-data', 
-    endpoint_url=IOT_ENDPOINT,
-    region_name='ap-south-1')
 
 # --- 2. PURE ML LOGIC (AWS-Agnostic) ---
 def run_inference(image_bytes):
@@ -40,9 +56,9 @@ def run_inference(image_bytes):
     image = cv2.imdecode(nparr, cv2.IMREAD_COLOR)
     if image is None:
         raise ValueError("Failed to decode image bytes")
-        
+
     image = cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
-    input_tensor = transform(image=image)['image'].unsqueeze(0).to(DEVICE)
+    input_tensor = transform(image=image)["image"].unsqueeze(0).to(DEVICE)
 
     with torch.no_grad():
         output = model(input_tensor)
@@ -50,96 +66,92 @@ def run_inference(image_bytes):
         class_idx = torch.argmax(probabilities).item()
         confidence = probabilities[class_idx].item() * 100
 
-        match CLASS_NAMES[class_idx] :
+        match CLASS_NAMES[class_idx]:
             case "1-2 Days (T1)":
                 status = "Under-withered"
             case "3-4 Days (T2 - Ideal)":
-                status = "Ideal" 
+                status = "Ideal"
             case "5-7 Days (T3)":
                 status = "Over Withered"
             case _:
                 status = "Fully Dried"
 
-                
-
     return {
         "predicted_class": CLASS_NAMES[class_idx],
         "class_id": class_idx,
         "confidence_percent": round(confidence, 2),
-        "status" : status
+        "status": status,
     }
 
-# --- 3. AWS INFRASTRUCTURE LOGIC ---
-s3_client = boto3.client('s3')
 
-def handler(event, context):
-    """Only handles AWS event parsing, S3 fetching, and API responses."""
+def publish_results(compartment_id, status, confidence):
+    """Publishes the result to the local Greengrass MQTT broker."""
+    topic = f"tea_factory/troughs/{compartment_id}/display"
+
+    payload = {
+        "compartment_id": compartment_id,
+        "status": status,
+        "confidence": str(confidence),
+        "timestamp": int(time.time()),
+    }
+
     try:
-        record = event['Records'][0]
-        bucket_name = record['s3']['bucket']['name']
-        object_key = record['s3']['object']['key']
+        # Construct an IPC message
+        message = PublishMessage(json_message=JsonMessage(message=payload))
+        request = PublishToTopicRequest(topic=topic, publish_message=message)
 
-        if '/' in object_key:
-            compartment_id = object_key.split('/')[0]
-        else:
-            compartment_id = "test_trough_1"
-
-        download_path = f'/tmp/{object_key.replace("/", "_")}'
-
-        # 2. Download the image (Proves your Lambda IAM role has S3 read access)
-        print(f"Downloading {object_key} from {bucket_name}...")
-        s3.download_file(bucket_name, object_key, download_path)
-        print("Download successful. Simulating inference...")
-        
-        # Fetch bytes from S3
-        response = s3_client.get_object(Bucket=bucket_name, Key=object_key)
-        image_bytes = response['Body'].read()
-
-        # Pass bytes to the pure ML function
-        result = run_inference(image_bytes)
-        result["source_image"] = object_key
-
-        status = result["status"]
-        confidence = str(result["confidence_percent"])
-
-        # Generate mqtt topic
-        iot_topic = f"tea_factory/troughs/{compartment_id}/display"
-
-        # 4. Update DynamoDB (Proves your Lambda IAM role has DynamoDB write access)
-        table.put_item(
-            Item={
-                'compartment_id': compartment_id,
-                'status': status,
-                'confidence': confidence,
-                'latest_image_key': object_key,
-                'mqtt_topic': iot_topic
-            }
-        )
-        print(f"Successfully updated DynamoDB for {compartment_id} with status: {status}")
-
-
-        # mqtt payload 
-        payload = {
-            "compartment_id": compartment_id,
-            "status": status,
-            "confidence": confidence
-        }
-
-        # publish the message
-        response = iot_client.publish(
-            topic=iot_topic,
-            qos=1,
-            payload=json.dumps(payload)
-        )
-
-        print(f"Successfully published message to IoT topic {iot_topic}")
-
-        return {
-            'statusCode': 200,
-            'body': f'Mock inference complete for {object_key}'
-        }
-
+        # publish locally
+        operation = ipc_client.new_publish_to_topic()
+        operation.activate(request)
+        operation.get_response().result(timeout=5.0)
+        print(f"Published to {topic} : {payload}")
     except Exception as e:
-        print(f"Error processing event: {str(e)}")
-        raise e
+        print(f"Failed to publish message: {e}")
 
+
+if __name__ == "__main__":
+    IMAGE_DIR = "/app/images"
+    print("Starting edge inference loop on {IMAGE_DIR}")
+
+    # Check directory exists
+    os.makedirs(IMAGE_DIR, exist_ok=True)
+
+    # Infinite loop to keep the container active
+    while True:
+        try:
+            # Check for any new jpg files in the shared folder
+            for filename in os.listdir(IMAGE_DIR):
+                if filename.lower().endswith((".jpg", ".jpeg")):
+                    filepath = os.path.join(IMAGE_DIR, filename)
+                    print(f"New image detected: {filename}")
+
+                    # Read image
+                    with open(filepath, "rb") as f:
+                        image_bytes = f.read()
+
+                    # We can extract compartment ID from the filename (e.g., "trough_1_12345.jpg")
+                    # Or default to a test trough
+                    compartment_id = (
+                        filename.split("_")[0] if "_" in filename else "test_trough_1"
+                    )
+
+                    # Run inference
+                    result = run_inference(image_bytes)
+
+                    # Publish local MQTT message
+                    publish_results(
+                        compartment_id=compartment_id,
+                        status=result["status"],
+                        confidence=result["confidence_percent"],
+                    )
+
+                    # Clean up: Delete the file after processing so we don't process it again
+                    # and save Raspberry Pi SD card space
+                    os.remove(filepath)
+                    print(f"Processed and deleted {filename}")
+
+        except Exception as e:
+            print(f"Error during processing loop: {e}")
+
+        # Pause briefly to prevent the CPU from spinning at 100%
+        time.sleep(1)

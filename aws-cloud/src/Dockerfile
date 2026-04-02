@@ -1,15 +1,16 @@
-FROM public.ecr.aws/lambda/python:3.12
+FROM python:3.12-slim
 
 # Copy requirements and install
-COPY requirements.txt ${LAMBDA_TASK_ROOT}
+WORKDIR /app
+COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 # Copy the mock application code
-COPY app.py ${LAMBDA_TASK_ROOT}
-COPY model/ ${LAMBDA_TASK_ROOT}/model
+COPY app.py .
+COPY model/ ./model
 
 # Copy the weights
-COPY weights/best_model.pth ${LAMBDA_TASK_ROOT}/weights/best_model.pth
+COPY weights/best_model.pth ./weights/best_model.pth
 
-# Set the CMD to your handler function
-CMD [ "app.handler" ]
+# Entry point
+CMD [ "python", "app.py" ]
