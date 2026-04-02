@@ -105,7 +105,7 @@ void deleteStagingDirectory() {
   ESP_LOGI(TAG, "Staging Deleted");
 }
 
-std::string getNewFileName() {
+std::string getTimeStamp() {
   //get current time
   std::time_t now = std::time(nullptr);
   std::tm* local_time = std::localtime(&now);
@@ -124,6 +124,15 @@ std::string getNewFileName() {
   return std::string(buffer); // returns a copy
 }
 
+std::string getNewFileName() {
+  char buffer[100];
+  const std::string timestamp = getTimeStamp();
+  
+  std::snprintf(buffer, sizeof(buffer), "%s_%s", Device::deviceID.c_str(), timestamp.c_str());
+
+  return buffer;
+}
+
 /**
  * @brief Set the Device device id
  * 
@@ -131,7 +140,7 @@ std::string getNewFileName() {
  * @return std::string 
  */
 std::string setDeviceId(std::string device_id){
-  const int ID_LENDGTH = 25;
+  const int ID_LENDGTH = 50;
 
   // Validate device_id
   if(device_id.empty() || device_id.size() > ID_LENDGTH){
@@ -167,13 +176,13 @@ std::string setDeviceId(std::string device_id){
 bool getDeviceId(){
   if(!LittleFS.exists(Path::ROOT_CONFIG)){
     // If the file location is empty
-    Device::currentTroughName = "Default";
+    Device::deviceID = "Default";
     return false;
   }else{
     File file = LittleFS.open(Path::ROOT_CONFIG, "r");
     if(!file){
       // If the file is unreadable
-      Device::currentTroughName = "Default";
+      Device::deviceID = "Default";
       return false;
     }
 
@@ -181,7 +190,7 @@ bool getDeviceId(){
     file.close();
 
     temp.trim();
-    Device::currentTroughName = temp.c_str();
+    Device::deviceID = temp.c_str();
     return true;
   }
 }

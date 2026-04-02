@@ -84,25 +84,58 @@ void handleCleanup(AsyncWebServerRequest *request) {
 
 void sendConfig(AsyncWebServerRequest *request) {
   if(request) {
-    getDeviceId();
-    request->send(200, "text/plain", Device::currentTroughName.c_str());
+    getDeviceId(); // Populates the current config variables
+
+    // Create a buffer large enough to hold our JSON string
+    char jsonBuffer[256];
+    
+    // Format the JSON safely without using the += operator
+    snprintf(jsonBuffer, sizeof(jsonBuffer), 
+             "{\"id\":\"%s\",\"region\":\"%s\",\"factoryId\":\"%s\"}", 
+             Device::currentTroughID.c_str(),
+             Device::currentRegion.c_str(),
+             Device::currentFactoryID.c_str());
+
+    // Send the formatted buffer
+    request->send(200, "application/json", jsonBuffer);
   } else {
     request->send(400, "text/plain", "No request received");
   }
 }
 
 void receiveConfig(AsyncWebServerRequest *request) { 
-  if(request->hasParam("trough_name", true)) {
-    Device::currentTroughName = request->getParam("trough_name", true)->value().c_str();
-    ESP_LOGI(TAG, "Trough Name is set to %s", Device::currentTroughName.c_str());
-    const std::string reply = setDeviceId(Device::currentTroughName);
+  // Check that ALL required parameters are present in the POST request
+  if(request->hasParam("trough_id", true) && 
+     request->hasParam("trough_region", true) && 
+     request->hasParam("trough_factory_id", true)) {
+      
+    // Extract values
+    Device::currentTroughID = request->getParam("trough_id", true)->value().c_str();
+    Device::currentRegion = request->getParam("trough_region", true)->value().c_str();
+    Device::currentFactoryID = request->getParam("trough_factory_id", true)->value().c_str();
+
+    ESP_LOGI(TAG, "Config Set - ID: %s, Region: %s, Factory: %s", 
+             Device::currentTroughID.c_str(),
+             Device::currentRegion.c_str(),
+             Device::currentFactoryID.c_str());
+      
+    char buffer[128];
+    // FIX: Removed the extra %s and added .c_str() to prevent ESP32 memory panics
+    std::snprintf(buffer, sizeof(buffer), "%s_%s_%s", 
+                  Device::currentRegion.c_str(), 
+                  Device::currentFactoryID.c_str(), 
+                  Device::currentTroughID.c_str());
+
+    const std::string reply = setDeviceId(buffer);
+    
     // If setDeviceName failed Error is sent.
-    if(strcmp(reply.c_str(),"Error!")==0){
-      request->send(400,"text/plain","File not found!");
+    if(strcmp(reply.c_str(), "Error!") == 0) {
+      request->send(500, "text/plain", "Failed to save configuration!");
     } else {
-      request->send(200, "text/plain", reply.c_str());
+      // Send "OK" back to the frontend to trigger the success message
+      request->send(200, "text/plain", "OK");
     }
   } else {
-    request->send(400, "text/plain", "Missing parameter");
+    request->send(400, "text/plain", "Missing parameters");
   }
 }

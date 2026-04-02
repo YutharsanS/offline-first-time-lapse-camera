@@ -37,7 +37,11 @@ unsigned int pictureCount = 0;
 // Define delay time
 unsigned int delayTime = 60000;
 
-std::string Device::currentTroughName = "Default";
+// Memory allocation
+std::string Device::deviceID = "Default";
+std::string Device::currentTroughID = "Default";
+std::string Device::currentRegion = "Default";
+std::string Device::currentFactoryID = "Default";
 
 #ifndef PIO_UNIT_TESTING 
 
@@ -55,6 +59,7 @@ void setup() {
  
   ESP_LOGD(TAG, "Delay Time = %u ms", delayTime);
 
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
   // Wifi initialization : blocking
   wifiInit(WIFI_SSID, WIFI_PWD); 
 
@@ -69,18 +74,24 @@ void setup() {
 
   // Initialize the Async web server
   initAsyncWebServer();
+
+  // Reterive Device ID
+  getDeviceId();
 }
  
 void loop() {
 
-  // timestamp
-  unsigned long timestamp = millis();
+  ESP_LOGD(TAG, "%s", Device::deviceID.c_str());
+  if (Device::deviceID != "Default") {
+    String photoPath = String(getNewFileName().c_str()) + ".jpg";
+    ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
+    takeNewPhoto(photoPath);
 
-  String photoPath = String(getNewFileName().c_str()) + ".jpg";
-  ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
-  takeNewPhoto(photoPath);
+    pictureCount++;
+  } else {
+    ESP_LOGI(TAG, "Device ID is not set!");
+  }
 
-  pictureCount++;
   delay(delayTime);
 }
 #endif
