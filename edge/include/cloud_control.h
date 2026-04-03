@@ -42,5 +42,6 @@ char* getPresignedUrl(const char* object_name, const char* bucket_name);
  * @warning Ensure the buffer is valid and image_size matches the actual buffer size
  */
 bool uploadPhotoToS3(char* uri, uint8_t* buffer, size_t image_size);
+bool uploadPhotoToEdge(const char* targetUrl, uint8_t* imageBuffer, size_t image_size);
 
 #endif

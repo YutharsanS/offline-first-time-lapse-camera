@@ -58,6 +58,7 @@ std::string setDeviceId(std::string device_id);
  * @return false When the location is empty and unreadable
  */
 bool getDeviceId();
+std::string getNewFileName();
 
 /** @} */
 #endif

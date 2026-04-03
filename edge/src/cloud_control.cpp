@@ -117,3 +117,42 @@ bool uploadPhotoToS3(char* uri, uint8_t* imageBuffer, size_t image_size) {
     return success;
 }
 
+bool uploadPhotoToEdge(const char* targetUrl, uint8_t* imageBuffer, size_t image_size) {
+    ESP_LOGI(TAG, "Starting edge image upload...");
+    ESP_LOGD(TAG, "Image size: %d bytes", image_size);
+
+    // http client
+    HTTPClient http;
+
+    // Begin connection to the local Raspberry Pi Flask server
+    if(!http.begin(targetUrl)) {
+        ESP_LOGE(TAG, "Failed to connect to edge node URL");
+        return false;
+    }
+
+    // Tell the Pi we are sending raw JPEG binary data
+    http.addHeader("Content-Type", "image/jpeg");
+    http.addHeader("Content-Length", String(image_size));
+
+    // Execute the upload
+    // CRITICAL CHANGE: S3 uses PUT, but standard web webservers use POST
+    int httpResponseCode = http.POST(imageBuffer, image_size);
+    ESP_LOGD(TAG, "Response code: %d", httpResponseCode);
+
+    bool success = false;
+    if (httpResponseCode == 200) {
+        ESP_LOGI(TAG, "File uploaded to Edge Node successfully");
+        success = true;
+    } else {
+        ESP_LOGE(TAG, "Edge upload failed, Error: %s", http.errorToString(httpResponseCode).c_str());
+        // response body from the Flask app
+        String response_body = http.getString();
+        ESP_LOGE(TAG, "Server response: %s", response_body.c_str());
+    }
+
+    // cleanup
+    http.end();
+
+    return success;
+}
+

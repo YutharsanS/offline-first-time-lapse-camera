@@ -14,6 +14,7 @@
 #include "app_constants.h"
 #include "utils.h"
 #include "config.h"
+#include "filesystem_control.h"
 
 
 // camera libraries
@@ -115,14 +116,14 @@ void takeNewPhoto(String path) {
 
   char* url = NULL;
 
-  // get presigned URL (returns NULL on failure)
-  String awsPath = String(Device::deviceID.c_str()) + "/" + path;
-  url = getPresignedUrl(awsPath.c_str(), "iotea-01012003");
+  String targetUrl = String(Cloud::EDGE_ENDPOINT) + String(getNewFileName().c_str());
   
   // Persistent storage either cloud or SD card
   if (url) {
     ESP_LOGD(TAG, "Uploading photo to URL: %s", SAFE_STR(url));
-    uploadPhotoToS3(url, fb->buf, fb->len);
+    // uploadPhotoToS3(url, fb->buf, fb->len);
+    uploadPhotoToEdge(targetUrl.c_str(), fb->buf, fb->len);
+
   } else {
     ESP_LOGD(TAG, "No URL, fallback to SD card");
 
