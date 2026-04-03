@@ -74,4 +74,6 @@ namespace Cloud {
      * 
      */
     constexpr const char* API_ENDPOINT = "https://rhgfpgd76g3shkebufqp3owxre0dzqxh.lambda-url.ap-south-1.on.aws/";
+
+    constexpr const char* EDGE_ENDPOINT = "http://pi-2.local:8080/upload?trough_id=trough_1";
 }
