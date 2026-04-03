@@ -4,6 +4,7 @@
 #include "oled.h"
 
 #include <WiFi.h>
+#include <Wire.h>
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 
@@ -57,7 +58,6 @@ void messageHandler(char* topic, byte* payload, unsigned int length) {
   oled_custom.update_property("confidence", doc["confidence"].as<String>());
   
   oled_custom.display_properties();
-  Serial.println("Temp");
 }
 
 
@@ -108,12 +108,21 @@ void setup() {
   
   Serial.println("WiFi Connected!");
 
+  Wire.begin(OLED_SDA,OLED_SCL);
+
+  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)){
+    Serial.println(F("SSD1306 initialization failed"));
+    while (true);
+  }
+
   if (!display.begin(SSD1306_SWITCHCAPVCC, SCREEN_ADDRESS))
   {
     for (;;)
       ;
   }
   Serial.println("OLED Display Initialized!");
+
+  display.clearDisplay();
 
   innit_custom_display_object_properties();
 

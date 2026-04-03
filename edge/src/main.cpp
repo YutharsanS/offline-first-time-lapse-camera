@@ -1,6 +1,10 @@
 #include <Arduino.h>
 #include <app_constants.h>
 
+// Showing iotcore published data 
+#include "iotcore.h"
+#include <Wire.h>
+
 // experimental
 #include <WiFi.h>
 #include <LittleFS.h>
@@ -26,6 +30,10 @@
 #include <time_sync.h>
 #include "config.h"
 
+// Select whether camera code should run
+bool run_camera_code = true;
+unsigned camera_waited_time = 0;
+
 // logger
 static const char* TAG = "MAIN";
 
@@ -35,7 +43,7 @@ static const char* TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 60000;
+unsigned int delayTime = 600000;
 
 std::string Device::currentTroughName = "Default";
 
@@ -69,18 +77,53 @@ void setup() {
 
   // Initialize the Async web server
   initAsyncWebServer();
+
+  // Initialize i2c connection
+  Wire.begin(OLED_SDA,OLED_SCL);
+
+  // Initialize display
+  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)){
+    Serial.println(F("SSD1306 initialization failed"));
+  } else {
+    display.clearDisplay();
+    display.setTextSize(1);      // CRITICAL: Set text size
+    display.setTextColor(WHITE); // CRITICAL: Set text color
+    display.setCursor(0,0);
+    display.println("System Starting...");
+    display.display();
+  }
+  innit_custom_display_object_properties();
+
+  Serial.println("OLED Display Initialized!");
+  display.clearDisplay();
+
+  // Initialize Iotcore connection
+  connectAWS();
 }
  
 void loop() {
 
-  // timestamp
-  unsigned long timestamp = millis();
+  if(run_camera_code){
+    // timestamp
+    unsigned long timestamp = millis();
+  
+    String photoPath = String(getNewFileName().c_str()) + ".jpg";
+    ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
+    takeNewPhoto(photoPath);
+  
+    pictureCount++;
+    run_camera_code = false;
+    camera_waited_time = millis();
+  }
 
-  String photoPath = String(getNewFileName().c_str()) + ".jpg";
-  ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
-  takeNewPhoto(photoPath);
+  if(camera_waited_time - millis() >= delayTime){
+    run_camera_code = true;
+  }
 
-  pictureCount++;
-  delay(delayTime);
+  if(!client.connected()){
+    connectAWS();
+  }
+
+  client.loop();
 }
 #endif

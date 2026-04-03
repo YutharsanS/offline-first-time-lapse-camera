@@ -21,3 +21,7 @@ namespace Device {
     
     extern std::string currentTroughName;
 }
+
+#define IOT_ENDPOINT "axd7k647rbmbo-ats.iot.ap-south-1.amazonaws.com"
+#define OLED_SDA 14
+#define OLED_SCL 3
