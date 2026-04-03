@@ -27,7 +27,7 @@
           "arn": "arn:aws:s3:::iotea-01012003  "
         },
         "object": {
-          "key": "through_A/test_image_1.jpg",
+          "key": "DILMAS_001_12/DILMAS_001_12_test.jpg",
           "size": 1024,
           "eTag": "0123456789abcdef0123456789abcdef",
           "sequencer": "0A1B2C3D4E5F678901"

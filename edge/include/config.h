@@ -15,9 +15,30 @@ namespace Device {
      */
 
     /**
-     * @brief Unique identifier for single trough(defaut value is "Default")
+     * @brief Unique identifiers for single region can be a group of factories(defaut value is "Default")
      * 
      */
     
-    extern std::string currentTroughName;
+    extern std::string currentRegion;
+
+    /**
+     * @brief Unique identifiers for single factory(defaut value is "Default")
+     * 
+     */
+    
+    extern std::string currentFactoryID;
+
+    /**
+     * @brief Unique identifiers for single trough(defaut value is "Default")
+     * 
+     */
+    
+    extern std::string currentTroughID;
+
+    /**
+     * @brief Unique identifier for a single device(defaut value is "Default")
+     * 
+     */
+    
+    extern std::string deviceID;
 }

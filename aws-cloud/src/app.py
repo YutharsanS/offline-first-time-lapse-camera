@@ -1,4 +1,5 @@
 import json
+<<<<<<< HEAD
 import os
 import time
 
@@ -6,21 +7,34 @@ import albumentations as A
 
 # Import Greengrass IPC SDK
 import awsiot.greengrasscoreipc
+=======
+
+import albumentations as A
+import boto3
+>>>>>>> feat/scalable-mqtt-naming-convention
 import cv2
 import numpy as np
 import torch
 from albumentations.pytorch import ToTensorV2
+<<<<<<< HEAD
 from awsiot.greengrasscoreipc.model import (
     JsonMessage,
     PublishMessage,
     PublishToTopicRequest,
 )
+=======
+>>>>>>> feat/scalable-mqtt-naming-convention
 from model.model import create_model
 
 # --- 1. GLOBAL INITIALIZATION ---
 DEVICE = "cpu"
+<<<<<<< HEAD
 # WEIGHTS_PATH = "/var/task/weights/best_model.pth"  # Docker path
 WEIGHTS_PATH = "weights/best_model.pth"  # Uncomment for local python testing
+=======
+WEIGHTS_PATH = "/var/task/weights/best_model.pth"  # Docker path
+# WEIGHTS_PATH = 'weights/best_model.pth' # Uncomment for local python testing
+>>>>>>> feat/scalable-mqtt-naming-convention
 
 CLASS_NAMES = [
     "1-2 Days (T1)",
@@ -30,7 +44,10 @@ CLASS_NAMES = [
 ]
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 
+<<<<<<< HEAD
 print("Loading ML Model...")
+=======
+>>>>>>> feat/scalable-mqtt-naming-convention
 model = create_model(model_name="efficientnet_b0", num_classes=4, pretrained=False)
 model.load_state_dict(torch.load(WEIGHTS_PATH, map_location=DEVICE))
 model.eval()
