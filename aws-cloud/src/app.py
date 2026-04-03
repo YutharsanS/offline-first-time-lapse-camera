@@ -6,7 +6,6 @@ import cv2
 import numpy as np
 import torch
 from albumentations.pytorch import ToTensorV2
-
 from model.model import create_model
 
 # --- 1. GLOBAL INITIALIZATION ---
@@ -94,6 +93,8 @@ def handler(event, context):
 
         download_path = f"/tmp/{object_key.replace('/', '_')}"
 
+        region, factory_id, trough_id = compartment_id.split("_")
+
         # 2. Download the image (Proves your Lambda IAM role has S3 read access)
         print(f"Downloading {object_key} from {bucket_name}...")
         s3.download_file(bucket_name, object_key, download_path)
@@ -111,25 +112,23 @@ def handler(event, context):
         confidence = str(result["confidence_percent"])
 
         # Generate mqtt topic
-        iot_topic = f"tea_factory/troughs/{compartment_id}/display"
+        iot_topic = f"{region}/{factory_id}/{trough_id}"
 
         # 4. Update DynamoDB (Proves your Lambda IAM role has DynamoDB write access)
         table.put_item(
             Item={
-                "compartment_id": compartment_id,
+                "compartment_id": trough_id,
                 "status": status,
                 "confidence": confidence,
                 "latest_image_key": object_key,
                 "mqtt_topic": iot_topic,
             }
         )
-        print(
-            f"Successfully updated DynamoDB for {compartment_id} with status: {status}"
-        )
+        print(f"Successfully updated DynamoDB for {trough_id} with status: {status}")
 
         # mqtt payload
         payload = {
-            "compartment_id": compartment_id,
+            "compartment_id": trough_id,
             "status": status,
             "confidence": confidence,
         }
