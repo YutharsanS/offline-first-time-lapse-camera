@@ -15,7 +15,6 @@ from awsiot.greengrasscoreipc.model import (
     PublishMessage,
     PublishToTopicRequest,
 )
-
 from model.model import create_model
 
 # --- 1. GLOBAL INITIALIZATION ---
@@ -84,9 +83,8 @@ def run_inference(image_bytes):
     }
 
 
-def publish_results(compartment_id, status, confidence):
+def publish_results(compartment_id, topic, status, confidence):
     """Publishes the result to the local Greengrass MQTT broker."""
-    topic = f"tea_factory/troughs/{compartment_id}/display"
 
     payload = {
         "compartment_id": compartment_id,
@@ -131,16 +129,19 @@ if __name__ == "__main__":
 
                     # We can extract compartment ID from the filename (e.g., "trough_1_12345.jpg")
                     # Or default to a test trough
-                    compartment_id = (
-                        filename.split("_")[0] if "_" in filename else "test_trough_1"
-                    )
+                    region, factory_id, compartment_id, timestamp = filename.split("_")[
+                        :4
+                    ]
 
                     # Run inference
                     result = run_inference(image_bytes)
 
+                    mqtt_topic = f"{region}/{factory_id}/{compartment_id}"
+
                     # Publish local MQTT message
                     publish_results(
                         compartment_id=compartment_id,
+                        topic=mqtt_topic,
                         status=result["status"],
                         confidence=result["confidence_percent"],
                     )
