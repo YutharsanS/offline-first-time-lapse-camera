@@ -32,7 +32,7 @@ void connectAWS()
     net.setPrivateKey(AWS_PRIVATE);
 
     // Construct the MQTT topic using the device name
-    snprintf(mqtt_topic, sizeof(mqtt_topic), "tea_factory/troughs/%s/display", device_name);
+    snprintf(mqtt_topic, sizeof(mqtt_topic), "tea_factory/troughs/%s/display", Device::currentTroughName.c_str());
     client.setServer(aws_endpoint, 8883);
     client.setCallback(messageHandler);
     while (!client.connected())

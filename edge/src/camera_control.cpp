@@ -101,7 +101,8 @@ void configESPCamera() {
   s->set_vflip(s, CAM_VFLIP);
   s->set_dcw(s, CAM_DCW);
   s->set_colorbar(s, CAM_COLORBAR);
- 
+
+  ESP_LOGD(TAG, "Camera OK!");
 }
 
 void takeNewPhoto(String path) {

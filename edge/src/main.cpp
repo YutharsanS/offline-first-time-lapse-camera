@@ -29,10 +29,12 @@
 #include <web_server.h>
 #include <time_sync.h>
 #include "config.h"
+#include "display_control.h"
+#include "inticator_led_control.h"
 
 // Select whether camera code should run
 bool run_camera_code = true;
-unsigned camera_waited_time = 0;
+unsigned long camera_waited_time = 0;
 
 // logger
 static const char* TAG = "MAIN";
@@ -43,13 +45,21 @@ static const char* TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 600000;
+unsigned int delayTime = 10000;
 
+// Memory allocation
 std::string Device::currentTroughName = "Default";
+// std::string Device::deviceID = "Default";
+// std::string Device::currentTroughID = "Default";
+// std::string Device::currentRegion = "Default";
+// std::string Device::currentFactoryID = "Default";
+
 
 #ifndef PIO_UNIT_TESTING 
 
 void setup() {
+
+  camera_waited_time = millis();
  
   // Disable brownout detector
   WRITE_PERI_REG(RTC_CNTL_BROWN_OUT_REG, 0);
@@ -59,8 +69,8 @@ void setup() {
  
   // Initialize the camera
   configESPCamera();
-  ESP_LOGD(TAG, "Camera OK!");
  
+  // Log delaytime
   ESP_LOGD(TAG, "Delay Time = %u ms", delayTime);
 
   // Wifi initialization : blocking
@@ -82,41 +92,37 @@ void setup() {
   Wire.begin(OLED_SDA,OLED_SCL);
 
   // Initialize display
-  if(!display.begin(SSD1306_SWITCHCAPVCC, 0x3C)){
-    Serial.println(F("SSD1306 initialization failed"));
-  } else {
-    display.clearDisplay();
-    display.setTextSize(1);      // CRITICAL: Set text size
-    display.setTextColor(WHITE); // CRITICAL: Set text color
-    display.setCursor(0,0);
-    display.println("System Starting...");
-    display.display();
-  }
-  innit_custom_display_object_properties();
-
-  Serial.println("OLED Display Initialized!");
-  display.clearDisplay();
+  initDisplay();
 
   // Initialize Iotcore connection
   connectAWS();
+
+  // get device id
+  getDeviceId();
 }
  
 void loop() {
 
   if(run_camera_code){
-    // timestamp
-    unsigned long timestamp = millis();
-  
-    String photoPath = String(getNewFileName().c_str()) + ".jpg";
-    ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
-    takeNewPhoto(photoPath);
-  
-    pictureCount++;
-    run_camera_code = false;
-    camera_waited_time = millis();
+
+    ESP_LOGD(TAG, "%s", Device::currentTroughName.c_str());
+    if (Device::currentTroughName != "Default") {
+      neopixelWrite(INDICATOR_LED_PIN, 0, 255, 0);
+      String photoPath = String(getNewFileName().c_str()) + ".jpg";
+      ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());
+      takeNewPhoto(photoPath);
+    
+      pictureCount++;
+      run_camera_code = false;
+      camera_waited_time = millis();
+    } else {
+      neopixelWrite(INDICATOR_LED_PIN, 255, 0, 0);
+      ESP_LOGI(TAG, "Device ID is not set!");
+    }
+    
   }
 
-  if(camera_waited_time - millis() >= delayTime){
+  if(millis() - camera_waited_time >= delayTime){ 
     run_camera_code = true;
   }
 

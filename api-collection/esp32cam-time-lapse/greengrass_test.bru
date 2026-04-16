@@ -1,0 +1,23 @@
+meta {
+  name: New HTTP Request
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://10.71.67.1:8080/upload?filename=DILMAS_001_12_test.jpg
+  body: file
+  auth: none
+}
+
+params:query {
+  filename: DILMAS_001_12_test.jpg
+}
+
+headers {
+  Content-Type: image/jpeg
+}
+
+body:file {
+  file: @file(/home/yutharsan/Desktop/DILMAS_001_12_test.jpg) @contentType(image/jpeg)
+}

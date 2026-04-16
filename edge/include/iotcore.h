@@ -3,9 +3,10 @@
 
 
 #include <WiFiClientSecure.h>
+#define MQTT_KEEPALIVE 60
 #include <PubSubClient.h>
 
-#include "oled.h"
+#include "display_control.h"
 #include "config.h"
 
 #include <ArduinoJson.h>
