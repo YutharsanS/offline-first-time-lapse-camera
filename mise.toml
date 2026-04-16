@@ -1,0 +1,9 @@
+[tools]
+uv = "latest"
+
+# mise pipx backend uses `uv tool install`
+"pipx:aws-sam-cli" = "latest"
+"pipx:dvc" = "latest"
+"pipx:platformio" = "latest"
+"pipx:pydeps" = "latest"
+"pipx:ruff" = "latest"

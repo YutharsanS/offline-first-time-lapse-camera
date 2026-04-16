@@ -4,22 +4,20 @@
  * @brief Implementation of the OV260 camera interface
  * @version 1.0
  * @date 2026-01-08
- * 
+ *
  */
 
+#include "app_constants.h"
+#include "cloud_control.h"
+#include "config.h"
+#include "utils.h"
 #include <camera_control.h>
 #include <camera_pins.h>
 #include <camera_quality_adjustments.h>
-#include "cloud_control.h"
-#include "app_constants.h"
-#include "utils.h"
-#include "config.h"
-
 
 // camera libraries
 #include <esp_camera.h> // having camera related operations, buit in board
-#include <soc/soc.h> // has low level definitions
-
+#include <soc/soc.h>    // has low level definitions
 
 // sd libs
 #include <SD_MMC.h>
@@ -27,15 +25,15 @@
 // logging
 #include <esp_log.h>
 
-static const char* TAG = "CAMERA";
+static const char *TAG = "CAMERA";
 
 void configESPCamera() {
   ESP_LOGI(TAG, "Initializing the camera module...");
   // Configure Camera parameters
- 
+
   // Object to store the camera configuration parameters
   camera_config_t config;
- 
+
   config.ledc_channel = LEDC_CHANNEL_0;
   config.ledc_timer = LEDC_TIMER_0;
   config.pin_d0 = Y2_GPIO_NUM;
@@ -55,29 +53,31 @@ void configESPCamera() {
   config.pin_pwdn = PWDN_GPIO_NUM;
   config.pin_reset = RESET_GPIO_NUM;
   config.xclk_freq_hz = 20000000;
-  config.pixel_format = PIXFORMAT_JPEG; // Choices are YUV422, GRAYSCALE, RGB565, JPEG
- 
+  config.pixel_format =
+      PIXFORMAT_JPEG; // Choices are YUV422, GRAYSCALE, RGB565, JPEG
+
   // Select lower framesize if the camera doesn't support PSRAM
   if (psramFound()) {
-    config.frame_size = FRAMESIZE_UXGA; // FRAMESIZE_ + QVGA|CIF|VGA|SVGA|XGA|SXGA|UXGA
-    config.jpeg_quality = 10; //10-63 lower number means higher quality
+    config.frame_size =
+        FRAMESIZE_UXGA;       // FRAMESIZE_ + QVGA|CIF|VGA|SVGA|XGA|SXGA|UXGA
+    config.jpeg_quality = 10; // 10-63 lower number means higher quality
     config.fb_count = 2;
   } else {
     config.frame_size = FRAMESIZE_SVGA;
     config.jpeg_quality = 12;
     config.fb_count = 1;
   }
- 
+
   // Initialize the Camera
   esp_err_t err = esp_camera_init(&config);
   if (err != ESP_OK) {
-    ESP_LOGE(TAG, "Camera init failed: %s (0x%x)", esp_err_to_name(err),err);
+    ESP_LOGE(TAG, "Camera init failed: %s (0x%x)", esp_err_to_name(err), err);
     return;
   }
- 
+
   // Camera quality adjustments
-  sensor_t * s = esp_camera_sensor_get();
- 
+  sensor_t *s = esp_camera_sensor_get();
+
   // Apply camera settings
   s->set_brightness(s, CAM_BRIGHTNESS);
   s->set_contrast(s, CAM_CONTRAST);
@@ -107,19 +107,21 @@ void configESPCamera() {
 
 void takeNewPhoto(String path) {
   // Setup frme buffer
-  camera_fb_t* fb = esp_camera_fb_get(); // pointer since pass by value requried memory allocation of large amount of image data
+  camera_fb_t *fb =
+      esp_camera_fb_get(); // pointer since pass by value requried memory
+                           // allocation of large amount of image data
 
-  if(!fb) {
+  if (!fb) {
     ESP_LOGE(TAG, "Camera capture failed");
-    return; 
+    return;
   }
 
-  char* url = NULL;
+  char *url = NULL;
 
   // get presigned URL (returns NULL on failure)
   String awsPath = String(Device::currentTroughName.c_str()) + "/" + path;
   url = getPresignedUrl(awsPath.c_str(), "iotea-01012003");
-  
+
   // Persistent storage either cloud or SD card
   if (url) {
     ESP_LOGD(TAG, "Uploading photo to URL: %s", SAFE_STR(url));
@@ -131,11 +133,12 @@ void takeNewPhoto(String path) {
 
     // Save picture to microSD card
     fs::FS &fs = SD_MMC; // create file system abstraction
-    File file = fs.open(photoPath.c_str(), FILE_WRITE); // c style character array for underlying C code 
+    File file =
+        fs.open(photoPath.c_str(),
+                FILE_WRITE); // c style character array for underlying C code
     if (!file) {
       Serial.println("Failed to open file in write mode");
-    }
-    else {
+    } else {
       file.write(fb->buf, fb->len); // payload, payload length
       ESP_LOGD(TAG, "Saved file to path: %s\n", photoPath.c_str());
     }

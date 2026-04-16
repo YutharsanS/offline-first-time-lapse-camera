@@ -6,7 +6,8 @@
  * @date 2026-01-16
  * @details
  * This module manages two distinct storage mediums.
- * * **1. SD_MMC: SD Card Management** * Implements a "Forward and Serve" pattern:
+ * * **1. SD_MMC: SD Card Management** * Implements a "Forward and Serve"
+ * pattern:
  * ```text
  * / (root)
  * ├── /spool/      # Camera task dumps output images here
@@ -19,12 +20,11 @@
  * ```
  */
 
-
-#include <filesystem_control.h>
 #include <app_constants.h>
+#include <filesystem_control.h>
 
-#include <SD_MMC.h>
 #include <LittleFS.h>
+#include <SD_MMC.h>
 
 // loging tag for the file
 #include <esp_log.h>
@@ -42,16 +42,15 @@ void initMicroSDCard() {
     return;
   }
 
-  // create a spool directory 
-  if(!SD_MMC.exists("/spool")){
+  // create a spool directory
+  if (!SD_MMC.exists("/spool")) {
     SD_MMC.mkdir("/spool");
   }
 
-
-  ESP_LOGI(TAG, "Stroage Iniitalized"); 
+  ESP_LOGI(TAG, "Stroage Iniitalized");
 }
 
-void initFileSystem(){
+void initFileSystem() {
   // LittleFS initialization
   ESP_LOGI(TAG, "Initializing LittleFS...");
   if (!LittleFS.begin(true)) {
@@ -60,17 +59,16 @@ void initFileSystem(){
   }
 }
 
-
 bool stageFileForDownload() {
   // safety check: forcing previous staging
-  if (SD_MMC.exists(Path::ROOT_STAGE)){
+  if (SD_MMC.exists(Path::ROOT_STAGE)) {
     ESP_LOGW(TAG, "Already staged. Client must finish previous batch");
     return true;
   }
 
   // safety check: checking if there's aything to stage
   File spool = SD_MMC.open("/spool");
-  if(!spool || !spool.isDirectory()){
+  if (!spool || !spool.isDirectory()) {
     ESP_LOGD(TAG, "/spool is empty or doesn't exist");
     return false;
   }
@@ -78,7 +76,7 @@ bool stageFileForDownload() {
   // Critical: NOT ATOMIC
   // Not safe under Async operations
   // Renaming to stage
-  if(SD_MMC.rename("/spool", Path::ROOT_STAGE)){
+  if (SD_MMC.rename("/spool", Path::ROOT_STAGE)) {
     SD_MMC.mkdir("/spool");
     ESP_LOGI(TAG, "File Staging Successful");
     return true;
@@ -89,14 +87,14 @@ bool stageFileForDownload() {
 }
 
 void deleteStagingDirectory() {
-  if (!SD_MMC.exists(Path::ROOT_STAGE)){
+  if (!SD_MMC.exists(Path::ROOT_STAGE)) {
     return;
   }
 
   File stage = SD_MMC.open(Path::ROOT_STAGE);
-  File file = stage.openNextFile(); 
+  File file = stage.openNextFile();
 
-  while(file){
+  while (file) {
     SD_MMC.remove(file.path());
     file = stage.openNextFile();
   }
@@ -106,13 +104,13 @@ void deleteStagingDirectory() {
 }
 
 std::string getNewFileName() {
-  //get current time
+  // get current time
   std::time_t now = std::time(nullptr);
-  std::tm* local_time = std::localtime(&now);
+  std::tm *local_time = std::localtime(&now);
 
   assert(local_time != nullptr);
 
-  if(local_time == nullptr){
+  if (local_time == nullptr) {
     ESP_LOGW(TAG, "Time convertion falied, fallback to default time");
   }
 

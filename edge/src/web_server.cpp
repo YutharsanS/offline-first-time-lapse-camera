@@ -6,16 +6,16 @@
  *
  */
 
-#include <web_server.h>
-#include <esp_log.h>
-#include <LittleFS.h>
-#include <tar_streamer.h>
-#include <SD_MMC.h>
-#include <filesystem_control.h>
-#include <app_constants.h>
 #include "config.h"
+#include <LittleFS.h>
+#include <SD_MMC.h>
+#include <app_constants.h>
+#include <esp_log.h>
+#include <filesystem_control.h>
+#include <tar_streamer.h>
+#include <web_server.h>
 
-const static char* TAG = "WEB_SERVER";
+const static char *TAG = "WEB_SERVER";
 
 // track the batch
 unsigned long currentBatchID = 0;
@@ -43,26 +43,22 @@ void initAsyncWebServer() {
   server.begin();
 }
 
-
 void handleDownload(AsyncWebServerRequest *request) {
 
   // Data preparation : Staging
   if (!SD_MMC.exists(Path::ROOT_STAGE)) {
     bool success = stageFileForDownload(); // stagiing happens
-    if(!success) {
+    if (!success) {
       request->send(204, "text/plain", "No new files");
       return;
     }
   }
 
-
   // mark the batch id
   currentBatchID = millis();
 
-  AsyncWebServerResponse *response = request->beginChunkedResponse(
-    "application/x-tar",
-    tarChunkCallback
-  );
+  AsyncWebServerResponse *response =
+      request->beginChunkedResponse("application/x-tar", tarChunkCallback);
 
   // header info for client to know the batch
   response->addHeader("X-Batch-ID", String(currentBatchID));
@@ -70,16 +66,14 @@ void handleDownload(AsyncWebServerRequest *request) {
   request->send(response);
 }
 
-
 void handleCleanup(AsyncWebServerRequest *request) {
-  
-  if(SD_MMC.exists(Path::ROOT_STAGE)) {
+
+  if (SD_MMC.exists(Path::ROOT_STAGE)) {
     deleteStagingDirectory();
     request->send(200, "text/plain", "Cleanup Success");
   } else {
     request->send(409, "text/plain", "Nothing to clean");
   }
-
 }
 
 void sendConfig(AsyncWebServerRequest *request) {
