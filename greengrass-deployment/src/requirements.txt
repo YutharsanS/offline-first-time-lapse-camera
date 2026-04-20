@@ -1,0 +1,9 @@
+boto3==1.42.55
+dvc[s3]==3.66.1
+botocore[crt]==1.42.55
+timm==1.0.25
+albumentations==2.0.8
+opencv-python-headless==4.13.0.92
+torch==2.3.1
+torchvision==0.18.1
+awsiotsdk

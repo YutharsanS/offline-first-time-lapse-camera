@@ -1,0 +1,12 @@
+md5: d3b085d507fedb5f4f6a8ec6216f6c55
+frozen: true
+deps:
+- path: weights/best_model.pth
+  repo:
+    url: https://github.com/Sulojan2027/AIoT_teaLeafAgeQuality
+    rev_lock: 2a5ab170bc229cbef89f105d08d8a3a10395a936
+outs:
+- md5: 1e08689387b8bab9b1e20ee746d691e4
+  size: 16353795
+  hash: md5
+  path: best_model.pth
