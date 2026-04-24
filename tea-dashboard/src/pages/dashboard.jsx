@@ -13,7 +13,7 @@ export default function Dashboard() {
   const [error, setError] = useState(null);
 
   const navigate = useNavigate();
-  const devicesInfo = useDeviceSubscription();
+  const devicesInfo = useDeviceSubscription(devices || []);
 
   useEffect(() => {
     enableIotDirectAccess();
@@ -28,9 +28,12 @@ export default function Dashboard() {
         const data = await response.json();
 
         const formatted = data.map((item) => ({
-          id: item.mqtt_topic?.split("/")[2],
-          location: item.location || "Unknown Location",
+          id: item.id,
+          company: item.company,
+          compartment_id: item.compartment_id,
           confidence: item.confidence ?? "--",
+          factory_id: item.factory_id,
+          mqtt_topic: item.mqtt_topic,
           status: item.status ?? "unknown",
           temperature: item.temperature ?? "--",
           images: item.latest_image_key
@@ -75,7 +78,7 @@ export default function Dashboard() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
         {devices.map((device) => (
           <DeviceCard
-            key={device.id}
+            key={device.compartment_id}
             device={device}
             liveData={devicesInfo[device.id]}
             onSelect={(selected) =>

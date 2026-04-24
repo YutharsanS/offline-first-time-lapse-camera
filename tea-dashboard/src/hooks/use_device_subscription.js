@@ -1,26 +1,29 @@
 import { useState, useEffect } from "react";
 import { pubsub } from "../aws/pubsub";
 
-export function useDeviceSubscription() {
+export function useDeviceSubscription(devices) {
   const [devicesInfo, setDevicesInfo] = useState({});
 
   useEffect(() => {
-    const subscription = pubsub.subscribe({ topics: "tea_factory/troughs/+/display" })
+    if (!devices || !Array.isArray(devices) || devices.length === 0) {
+      return;
+    }
+    const topics = devices.map(d => d.mqtt_topic).filter(Boolean);
+      
+    if (topics.length === 0) return;
+
+    const subscription = pubsub.subscribe({ topics })
       .subscribe({
         next: (message) => {
           const payload = message;
           console.log("Live Update Received:", payload);
 
-          const topic = message.topic || 
-                  message[Object.getOwnPropertySymbols(message).find(s => s.description === 'topic')];
+          const deviceId = payload.id || payload.compartment_id;
 
-          const topicParts = topic?.split('/') || [];
-          const compartmentId = payload.compartment_id || topicParts[2];
-
-          if (compartmentId) {
+          if (deviceId) {
             setDevicesInfo((prev) => ({
               ...prev,
-              [compartmentId]: {
+              [deviceId]: {
                 status: payload.status,
                 confidence: payload.confidence,
                 temperature: payload.temperature

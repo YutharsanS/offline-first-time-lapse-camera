@@ -1,13 +1,11 @@
 import { useEffect, useState } from "react";
 import { pubsub } from "../aws/pubsub";
 
-export function useSingleDeviceSubscription(id) {
+export function useSingleDeviceSubscription(topic) {
   const [liveData, setLiveData] = useState({});
 
   useEffect(() => {
-    if (!id) return;
-
-    const topic = `tea_factory/troughs/${id}/display`;
+    if (!topic) return;
 
     console.log("Subscribing to:", topic);
 

@@ -34,13 +34,16 @@ export default function DevicePage() {
         const data = await res.json();
 
         setDevice({
-          id: data.compartment_id || data.mqtt_topic?.split("/")[2] || id,
-          location: data.location || "Unknown Location",
-          confidence: data.confidence ?? "--",
-          status: data.status ?? "unknown",
-          temperature: data.temperature ?? "--",
-          images: data.latest_image_key
-            ? [`${imageS3Url}${data.latest_image_key}`]
+          id: data.id,
+          company: item.company,
+          compartment_id: item.compartment_id,
+          confidence: item.confidence ?? "--",
+          factory_id: item.factory_id,
+          mqtt_topic: item.mqtt_topic,
+          status: item.status ?? "unknown",
+          temperature: item.temperature ?? "--",
+          images: item.latest_image_key
+            ? [`${imageS3Url}${item.latest_image_key}`]
             : [],
         });
       } catch (err) {
@@ -68,11 +71,13 @@ export default function DevicePage() {
 
       <div className="bg-white rounded-2xl shadow-md p-6 max-w-4xl mx-auto">
         <div className="flex justify-between items-center">
-          <h2 className="text-2xl font-semibold">{device.id}</h2>
+          <h2 className="text-2xl font-semibold">{device.compartment_id}</h2>
           <StatusBadge status={liveData.status ?? "UNDEFINED"} />
         </div>
 
-        <p className="text-gray-500">{device.location}</p>
+        <p className="text-gray-500">
+          {device.company} — Factory {device.factory_id}
+        </p>
 
         <div className="mt-6 grid grid-cols-2 gap-6">
           <div>
