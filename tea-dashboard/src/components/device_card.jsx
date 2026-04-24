@@ -11,11 +11,11 @@ export default function DeviceCard({ device, liveData, onSelect }) {
       className="bg-white rounded-2xl shadow-md p-6 cursor-pointer hover:shadow-lg transition"
     >
       <div className="flex justify-between items-center">
-        <h2 className="text-lg font-semibold">{device.id}</h2>
+        <h2 className="text-lg font-semibold">{device.compartment_id}</h2>
         <StatusBadge status={status} />
       </div>
 
-      <p className="text-gray-500 text-sm mt-1">{device.location}</p>
+      <p className="text-gray-500 text-sm mt-1">{device.company}</p>
 
       <div className="mt-4 grid grid-cols-2 gap-4 text-sm text-left">
         <div>

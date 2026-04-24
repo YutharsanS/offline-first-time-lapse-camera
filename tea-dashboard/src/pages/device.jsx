@@ -17,7 +17,7 @@ export default function DevicePage() {
   const [loading, setLoading] = useState(!location.state);
   const [error, setError] = useState(null);
 
-  const liveData = useSingleDeviceSubscription(id);
+  const liveData = useSingleDeviceSubscription(device.mqtt_topic);
 
   useEffect(() => {
     enableIotDirectAccess();
@@ -35,14 +35,14 @@ export default function DevicePage() {
 
         setDevice({
           id: data.id,
-          company: item.company,
-          compartment_id: item.compartment_id,
-          confidence: item.confidence ?? "--",
-          factory_id: item.factory_id,
-          mqtt_topic: item.mqtt_topic,
-          status: item.status ?? "unknown",
-          temperature: item.temperature ?? "--",
-          images: item.latest_image_key
+          company: data.company,
+          compartment_id: data.compartment_id,
+          confidence: data.confidence ?? "--",
+          factory_id: data.factory_id,
+          mqtt_topic: data.mqtt_topic,
+          status: data.status ?? "unknown",
+          temperature: data.temperature ?? "--",
+          images: data.latest_image_key
             ? [`${imageS3Url}${item.latest_image_key}`]
             : [],
         });
@@ -72,7 +72,7 @@ export default function DevicePage() {
       <div className="bg-white rounded-2xl shadow-md p-6 max-w-4xl mx-auto">
         <div className="flex justify-between items-center">
           <h2 className="text-2xl font-semibold">{device.compartment_id}</h2>
-          <StatusBadge status={liveData.status ?? "UNDEFINED"} />
+          <StatusBadge status={liveData.status ?? device.status ?? "UNDEFINED"} />
         </div>
 
         <p className="text-gray-500">

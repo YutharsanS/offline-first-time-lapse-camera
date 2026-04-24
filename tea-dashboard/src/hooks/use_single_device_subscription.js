@@ -33,7 +33,7 @@ export function useSingleDeviceSubscription(topic) {
       console.log("Unsubscribing from:", topic);
       subscription.unsubscribe();
     };
-  }, [id]);
+  }, [topic]);
 
   return liveData;
 }

@@ -18,7 +18,14 @@ export function useDeviceSubscription(devices) {
           const payload = message;
           console.log("Live Update Received:", payload);
 
-          const deviceId = payload.id || payload.compartment_id;
+          const topicSymbol = Object.getOwnPropertySymbols(payload)
+            .find(sym => sym.toString().includes("topic"));
+
+          const topic = topicSymbol ? payload[topicSymbol] : null;
+
+          const deviceId = devices.find(
+            (d) => d.mqtt_topic === topic
+          )?.id;
 
           if (deviceId) {
             setDevicesInfo((prev) => ({
@@ -39,7 +46,7 @@ export function useDeviceSubscription(devices) {
       console.log("Unsubscribing from PubSub...");
       subscription.unsubscribe();
     };
-  }, []);
+  }, [devices]);
 
   return devicesInfo;
 }
