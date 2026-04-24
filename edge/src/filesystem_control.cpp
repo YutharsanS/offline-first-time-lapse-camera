@@ -141,6 +141,9 @@ std::string getNewFileName() {
 std::string setDeviceId(std::string device_id){
   const int ID_LENDGTH = 50;
 
+  // set the variable
+  Device::deviceID = device_id;
+
   // Validate device_id
   if(device_id.empty() || device_id.size() > ID_LENDGTH){
     device_id = "Default";
@@ -163,7 +166,8 @@ std::string setDeviceId(std::string device_id){
   }
   String temp = file.readString(); // Arduino string
   temp.trim();
-  std::string stored_id = temp.c_str();  file.close();
+  std::string stored_id = temp.c_str();  
+  file.close();
   return stored_id;
 }
 
@@ -194,6 +198,20 @@ bool getDeviceId(){
   }
 }
 
+
+void resetDeviceConfig(){
+  File config_file = LittleFS.open(Path::ROOT_CONFIG, "w");
+  File topic_file = LittleFS.open(Path::ROOT_TOPIC, "w");
+  std::string throughName = "Default";
+
+  if(!config_file || !topic_file){
+    ESP_LOGE(TAG, "Error trying access config file!");
+    return;
+  }
+
+  config_file.print(throughName.c_str());
+  topic_file.print(throughName.c_str());
+}
 /**
  * @brief Get the mqtt topic
  * 

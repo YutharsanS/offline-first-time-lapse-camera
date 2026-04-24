@@ -29,6 +29,7 @@
 #include <time_sync.h>
 #include "config.h"
 #include "display_control.h"
+#include "btn_control.h"
 #include "inticator_led_control.h"
 #include "wifi_control.h"
 #include "web_server.h"
@@ -46,7 +47,7 @@ static const char *TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 60000;
+unsigned int delayTime = 30000;
 
 // Memory allocation
 std::string Device::deviceID = "Default";
@@ -75,7 +76,7 @@ void setup() {
 
   WiFi.setTxPower(WIFI_POWER_8_5dBm);
   // Wifi initialization : blocking
-  wifiInit(WIFI_SSID, WIFI_PWD);
+  wifiInit();
 
   // Initialize SNTP : blocking
   initSNTP();
@@ -101,12 +102,14 @@ void setup() {
   // get device id
   getDeviceId();
   getMqttTopic();
+
+  neopixelWrite(INDICATOR_LED_PIN, 255, 0, 0);
 }
 
 void loop() {
 
+  
   if(run_camera_code){
-
     ESP_LOGD(TAG, "%s", Device::deviceID.c_str());
     if (Device::deviceID != "Default") {
       neopixelWrite(INDICATOR_LED_PIN, 0, 255, 0);
@@ -120,6 +123,7 @@ void loop() {
     } else {
       neopixelWrite(INDICATOR_LED_PIN, 255, 0, 0);
       ESP_LOGI(TAG, "Device ID is not set!");
+      delay(2000);
     }
     
   }
@@ -131,6 +135,29 @@ void loop() {
   if(!client.connected()){
     connectAWS();
   }
+  // Check whether wifi is connected
+  if(WiFi.status() != WL_CONNECTED){
+    wifiInit();
+  }
+
+  // Trigger reset button
+  if(buttonPressed){
+    if(digitalRead(RESET_PIN) == LOW){
+      if(millis() - lastInterruptTime >= HOLD_TIME){
+        Serial.println("Threshold reached! Resetting...");
+        wm.resetSettings();
+        resetDeviceConfig();
+        delay(500);
+        ESP.restart();
+      } else{
+        // User let go button too early
+        buttonPressed = false;
+        Serial.println("Reset cancelled.");
+      }
+    }
+  }
+
+  delay(1000);
 
   client.loop();
 }

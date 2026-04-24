@@ -13,15 +13,11 @@
 #include <esp_log.h>
 
 static const char *TAG = "WIFI";
+WiFiManager wm;
 
-void wifiInit(const char *SSID, const char *PWD) {
-  WiFi.setAutoReconnect(true);
-  WiFi.begin(SSID, PWD);
 
-  while (WiFi.status() != WL_CONNECTED) {
-    ESP_LOGW(TAG, "Wifi not connected. Reconnecting ...");
-    delay(1000);
-  }
+void wifiInit() {
+  wm.autoConnect("TeaAssistant","password");
 
   ESP_LOGD(TAG, "Wifi Connected!");
   ESP_LOGD(TAG, "IP Address: %s", WiFi.localIP().toString().c_str());

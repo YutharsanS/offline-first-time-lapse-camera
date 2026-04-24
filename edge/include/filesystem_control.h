@@ -63,6 +63,12 @@ std::string setDeviceId(std::string device_id);
  */
 bool getDeviceId();
 
+
+/**
+ * @brief Reset the configuration file
+ * 
+ */
+void resetDeviceConfig();
 /**
  * @brief Set device id for the device
  * @note if device id is empty or more than 25 character name 'Default' will be given.

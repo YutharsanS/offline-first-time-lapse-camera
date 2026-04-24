@@ -129,6 +129,8 @@ void receiveConfig(AsyncWebServerRequest *request) {
 
     const std::string reply = setDeviceId(buffer);
     const std::string topic_reply = setMqttTopic(mqtt_topic.c_str());
+
+    ESP_LOGD(TAG, "Device ID: %s", Device::deviceID.c_str());
     
     // If setDeviceName failed Error is sent.
     if(strcmp(reply.c_str(), "Error!") == 0) {

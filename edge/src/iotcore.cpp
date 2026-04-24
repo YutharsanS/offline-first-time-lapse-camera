@@ -38,6 +38,7 @@ void connectAWS()
     // Construct the MQTT topic using the device name
     if(mqtt_topic == "Default"){
         ESP_LOGD(TAG, "Topic is not set");
+        delay(2000); // delay to yield the cpu for async webserver
         return;
     }
 
