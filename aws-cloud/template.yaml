@@ -9,7 +9,7 @@ Resources:
       FunctionName: IoTeaInference-Lambda
       PackageType: Image
       Timeout: 60       # ML inference takes longer
-      MemorySize: 2048  # Give it enough RAM to load the model
+      MemorySize: 3000  # Give it enough RAM to load the model
       Policies:
         - S3ReadPolicy:
             BucketName: "iotea-01012003"

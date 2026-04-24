@@ -90,6 +90,7 @@ bool uploadPhotoToS3(char *uri, uint8_t *imageBuffer, size_t image_size) {
 
   // http client
   HTTPClient http;
+  // http.setTimeout(10000);
 
   if (!http.begin(uri)) {
     ESP_LOGE(TAG, "Failed to connect presigned url");
@@ -100,6 +101,7 @@ bool uploadPhotoToS3(char *uri, uint8_t *imageBuffer, size_t image_size) {
   http.addHeader("Content-Length", String(image_size));
 
   // upload
+  ESP_LOGD(TAG, "Free Heap: %u\n", ESP.getFreeHeap());
   int httpResponseCode = http.PUT(imageBuffer, image_size);
   ESP_LOGD(TAG, "Response code: %d", httpResponseCode);
 

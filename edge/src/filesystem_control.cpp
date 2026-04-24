@@ -22,6 +22,7 @@
 
 #include <app_constants.h>
 #include <filesystem_control.h>
+#include "iotcore.h"
 
 #include <LittleFS.h>
 #include <SD_MMC.h>
@@ -103,8 +104,8 @@ void deleteStagingDirectory() {
   ESP_LOGI(TAG, "Staging Deleted");
 }
 
-std::string getNewFileName() {
-  // get current time
+std::string getTimeStamp() {
+  //get current time
   std::time_t now = std::time(nullptr);
   std::tm *local_time = std::localtime(&now);
 
@@ -122,6 +123,15 @@ std::string getNewFileName() {
   return std::string(buffer); // returns a copy
 }
 
+std::string getNewFileName() {
+  char buffer[100];
+  const std::string timestamp = getTimeStamp();
+  
+  std::snprintf(buffer, sizeof(buffer), "%s_%s", Device::deviceID.c_str(), timestamp.c_str());
+
+  return buffer;
+}
+
 /**
  * @brief Set the Device device id
  * 
@@ -129,7 +139,7 @@ std::string getNewFileName() {
  * @return std::string 
  */
 std::string setDeviceId(std::string device_id){
-  const int ID_LENDGTH = 25;
+  const int ID_LENDGTH = 50;
 
   // Validate device_id
   if(device_id.empty() || device_id.size() > ID_LENDGTH){
@@ -165,13 +175,13 @@ std::string setDeviceId(std::string device_id){
 bool getDeviceId(){
   if(!LittleFS.exists(Path::ROOT_CONFIG)){
     // If the file location is empty
-    Device::currentTroughName = "Default";
+    Device::deviceID = "Default";
     return false;
   }else{
     File file = LittleFS.open(Path::ROOT_CONFIG, "r");
     if(!file){
       // If the file is unreadable
-      Device::currentTroughName = "Default";
+      Device::deviceID = "Default";
       return false;
     }
 
@@ -179,7 +189,69 @@ bool getDeviceId(){
     file.close();
 
     temp.trim();
-    Device::currentTroughName = temp.c_str();
+    Device::deviceID = temp.c_str();
     return true;
   }
+}
+
+/**
+ * @brief Get the mqtt topic
+ * 
+ * @return std::string device id available or "Default" for empty
+ */
+bool getMqttTopic(){
+  if(!LittleFS.exists(Path::ROOT_CONFIG)){
+    // If the file location is empty
+    mqtt_topic = "Default";
+    return false;
+  }else{
+    File file = LittleFS.open(Path::ROOT_CONFIG, "r");
+    if(!file){
+      // If the file is unreadable
+      mqtt_topic = "Default";
+      return false;
+    }
+
+    String temp = file.readString();
+    file.close();
+
+    temp.trim();
+    mqtt_topic = temp.c_str();
+    return true;
+  }
+}
+
+/**
+ * @brief Set the Device device id
+ * 
+ * @param device_id Device id assign by external
+ * @return std::string 
+ */
+std::string setMqttTopic(std::string topic){
+  const int ID_LENDGTH = 50;
+
+  // Validate device_id
+  if(topic.empty() || topic.size() > ID_LENDGTH){
+    topic = "Default";
+  }
+
+  // Writing the new device id to the file system
+  File file = LittleFS.open(Path::ROOT_TOPIC, "w");
+
+  if(!file){
+    return "Error!";
+  }
+
+  file.print(topic.c_str());
+  file.close();
+
+  // Fetching device id from the file system
+  file = LittleFS.open(Path::ROOT_TOPIC,"r");
+  if(!file){
+    return "Error!";
+  }
+  String temp = file.readString(); // Arduino string
+  temp.trim();
+  std::string stored_id = temp.c_str();  file.close();
+  return stored_id;
 }

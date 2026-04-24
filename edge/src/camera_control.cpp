@@ -119,7 +119,7 @@ void takeNewPhoto(String path) {
   char *url = NULL;
 
   // get presigned URL (returns NULL on failure)
-  String awsPath = String(Device::currentTroughName.c_str()) + "/" + path;
+  String awsPath = String(Device::deviceID.c_str()) + "/" + path;
   url = getPresignedUrl(awsPath.c_str(), "iotea-01012003");
 
   // Persistent storage either cloud or SD card

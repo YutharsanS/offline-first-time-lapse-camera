@@ -39,6 +39,8 @@ constexpr const char *ROOT_STAGE = "/staging";
      * @details Files here stores the device id for the device.
      */
     constexpr const char* ROOT_CONFIG = "/config";
+
+    constexpr const char* ROOT_TOPIC = "/topic";
 }
 
 /**

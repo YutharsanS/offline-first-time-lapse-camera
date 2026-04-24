@@ -2,7 +2,6 @@
 #include "data.cpp"
 
 
-char mqtt_topic[64];
 const char* device_name = "trough_alpha_01"; // Define the device name through S3 services
 
 // AWS Endpoint
@@ -13,6 +12,10 @@ const char *AWS_CA = AWS_CERT_CA;
 const char *AWS_CRT = AWS_CERT_CRT;
 
 const char *AWS_PRIVATE = AWS_CERT_PRIVATE;
+
+static const char* TAG = "IOTCORE";
+
+std::string mqtt_topic = "Default";
 
 WiFiClientSecure net;
 PubSubClient client(net);
@@ -30,20 +33,24 @@ void connectAWS()
     net.setCACert(AWS_CA);
     net.setCertificate(AWS_CRT);
     net.setPrivateKey(AWS_PRIVATE);
+    // net.setHandshakeTimeout(15000);
 
     // Construct the MQTT topic using the device name
-    snprintf(mqtt_topic, sizeof(mqtt_topic), "tea_factory/troughs/%s/display", Device::currentTroughName.c_str());
+    if(mqtt_topic == "Default"){
+        ESP_LOGD(TAG, "Topic is not set");
+        return;
+    }
+
     client.setServer(aws_endpoint, 8883);
     client.setCallback(messageHandler);
     while (!client.connected())
     {
-        Serial.println("Connecting to AWS...");
+        ESP_LOGI(TAG, "Connecting to AWS...");
         if (client.connect("ESP32Client"))
         {
             Serial.println("Connected!");
-            if (client.subscribe(mqtt_topic)){
-                Serial.println("Subscribed successfully");
-                Serial.println(mqtt_topic);
+            if (client.subscribe(mqtt_topic.c_str())){
+                ESP_LOGD(TAG, "Subscribed successfully to %s", mqtt_topic.c_str());
             }
             else
             {

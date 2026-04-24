@@ -1,15 +1,18 @@
-// Import the CSS file so Vite includes it in the bundle
 import './style.css';
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Type assertions for strict DOM typing
+    // 1. Type assertions for all required DOM elements
     const saveBtn = document.getElementById('saveBtn') as HTMLButtonElement | null;
-    const troughInput = document.getElementById('troughName') as HTMLInputElement | null;
     const statusEl = document.getElementById('statusMessage') as HTMLDivElement | null;
     const displayEl = document.getElementById('currentTroughDisplay') as HTMLDivElement | null;
 
-    // Safety check to ensure elements exist before attaching listeners
-    if (!saveBtn || !troughInput || !statusEl) {
+    // Input elements
+    const troughIdInput = document.getElementById('troughId') as HTMLInputElement | null;
+    const troughRegionInput = document.getElementById('troughRegion') as HTMLInputElement | null;
+    const troughFactoryIdInput = document.getElementById('troughFactoryId') as HTMLInputElement | null;
+
+    // 2. Comprehensive safety check
+    if (!saveBtn || !troughIdInput || !troughRegionInput || !troughFactoryIdInput || !statusEl || !displayEl) {
         console.error("Initialization failed: Required DOM elements are missing.");
         return;
     }
@@ -18,9 +21,15 @@ document.addEventListener('DOMContentLoaded', () => {
         try {
             const response = await fetch('/api/config-get');
             if (response.ok) {
-                const currentName = await response.text();
-                // update UI
-                displayEl!.textContent = currentName || "Not Set";
+                // Assuming your API returns JSON when dealing with multiple fields
+                // e.g., { id: "T-01", region: "North", factoryId: "F-99" }
+                const config = await response.json(); 
+                
+                if (config && config.id) {
+                    displayEl!.textContent = `ID: ${config.id} | Region: ${config.region}`;
+                } else {
+                    displayEl!.textContent = "Not Set";
+                }
             } else {
                 displayEl!.textContent = "Error fetching data";
             }
@@ -30,14 +39,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    // fetch current config
+    // Fetch config on load
     fetchCurrentConfig();
 
     saveBtn.addEventListener('click', async () => {
-        const troughName = troughInput.value.trim();
+        // 3. Extract and trim values from the new inputs
+        const troughID = troughIdInput.value.trim();
+        const troughRegion = troughRegionInput.value.trim();
+        const troughFactoryID = troughFactoryIdInput.value.trim();
 
-        if (!troughName) {
-            statusEl.textContent = "Please enter a valid name.";
+        // Validate that all fields are filled
+        if (!troughID || !troughRegion || !troughFactoryID) {
+            statusEl.textContent = "Please fill out all fields.";
             statusEl.className = "status error";
             return;
         }
@@ -45,28 +58,38 @@ document.addEventListener('DOMContentLoaded', () => {
         statusEl.textContent = "Saving...";
         statusEl.className = "status";
 
+        // 4. Build the payload
+        const frameData = new URLSearchParams();
+        frameData.append("trough_id", troughID);
+        frameData.append("trough_region", troughRegion);
+        frameData.append("trough_factory_id", troughFactoryID);
+
         try {
             const response = await fetch('/api/config-push', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-                body: `trough_name=${encodeURIComponent(troughName)}`
+                body: frameData
             });
 
             if (response.ok) {
                 const responseText = await response.text();
-                if(responseText === troughName){
+                
+                // Note: You might want to update your backend to return JSON or a simple "OK" 
+                // instead of echoing just the ID, since you are saving multiple things now.
+                if (responseText === troughID || responseText === "OK") {
                     statusEl.textContent = "Configuration saved successfully!";
                     statusEl.className = "status success";
 
-                    // update the display for new value
-                    displayEl!.textContent = troughName;
+                    // Update display
+                    displayEl!.textContent = `ID: ${troughID} | Region: ${troughRegion}`;
     
-                    // clear input after saving
-                    troughInput.value = ''; 
-                }else{
-                    throw new Error(`Invalid trough name "${responseText}" was saved`);
+                    // Clear inputs after saving
+                    troughIdInput.value = ''; 
+                    troughRegionInput.value = '';
+                    troughFactoryIdInput.value = '';
+                } else {
+                    throw new Error(`Unexpected server response: ${responseText}`);
                 }
-
             } else {
                 throw new Error(`Server returned ${response.status}`);
             }

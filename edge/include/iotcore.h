@@ -16,5 +16,7 @@ extern PubSubClient client;
 void connectAWS();
 void messageHandler(char* topic, byte* payload,unsigned int length);
 
+extern std::string mqtt_topic;
+
 
 #endif

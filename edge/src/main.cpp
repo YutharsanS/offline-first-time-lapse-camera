@@ -46,14 +46,13 @@ static const char *TAG = "MAIN";
 // Count picture number
 unsigned int pictureCount = 0;
 // Define delay time
-unsigned int delayTime = 10000;
+unsigned int delayTime = 60000;
 
 // Memory allocation
-std::string Device::currentTroughName = "Default";
-// std::string Device::deviceID = "Default";
-// std::string Device::currentTroughID = "Default";
-// std::string Device::currentRegion = "Default";
-// std::string Device::currentFactoryID = "Default";
+std::string Device::deviceID = "Default";
+std::string Device::currentTroughID = "Default";
+std::string Device::currentRegion = "Default";
+std::string Device::currentFactoryID = "Default";
 
 
 #ifndef PIO_UNIT_TESTING
@@ -74,6 +73,7 @@ void setup() {
   // Log delaytime
   ESP_LOGD(TAG, "Delay Time = %u ms", delayTime);
 
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
   // Wifi initialization : blocking
   wifiInit(WIFI_SSID, WIFI_PWD);
 
@@ -100,14 +100,15 @@ void setup() {
 
   // get device id
   getDeviceId();
+  getMqttTopic();
 }
 
 void loop() {
 
   if(run_camera_code){
 
-    ESP_LOGD(TAG, "%s", Device::currentTroughName.c_str());
-    if (Device::currentTroughName != "Default") {
+    ESP_LOGD(TAG, "%s", Device::deviceID.c_str());
+    if (Device::deviceID != "Default") {
       neopixelWrite(INDICATOR_LED_PIN, 0, 255, 0);
       String photoPath = String(getNewFileName().c_str()) + ".jpg";
       ESP_LOGD(TAG, "Photo path: %s", photoPath.c_str());

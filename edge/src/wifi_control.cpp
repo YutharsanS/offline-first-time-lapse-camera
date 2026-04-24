@@ -15,6 +15,7 @@
 static const char *TAG = "WIFI";
 
 void wifiInit(const char *SSID, const char *PWD) {
+  WiFi.setAutoReconnect(true);
   WiFi.begin(SSID, PWD);
 
   while (WiFi.status() != WL_CONNECTED) {
@@ -24,6 +25,9 @@ void wifiInit(const char *SSID, const char *PWD) {
 
   ESP_LOGD(TAG, "Wifi Connected!");
   ESP_LOGD(TAG, "IP Address: %s", WiFi.localIP().toString().c_str());
+
+  // disable sleep
+  WiFi.setSleep(false);
 
   // Initialize mDNS
   ESP_LOGI(TAG, "Initialize mDNS...");
