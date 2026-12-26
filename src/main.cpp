@@ -6,6 +6,7 @@
 #include <LittleFS.h>
 
 #include "tar_streamer.h"
+#include "udp_server.h"
 
 // micro sd libraries
 #include <FS.h> // file system create abstraction on different files
@@ -64,8 +65,11 @@ void setup() {
   // Initialize file system
   initFileSystem();
 
+  // Initialize UDP server
+  initUDPServer();
+
   // Initialize the Async web server
-  initAsyncWebServer();
+  // initAsyncWebServer();
 }
  
 void loop() {
